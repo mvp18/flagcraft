@@ -503,7 +503,8 @@
               <span class="family-badge" style="margin-bottom:6px;background:var(--bg-card);">${dykFact.tag}</span>
               <h4 style="margin:2px 0 6px;font-size:1.02rem;">${dykFact.title}</h4>
               <p style="margin:0;font-size:0.86rem;line-height:1.48;color:var(--ink-primary);">${dykFact.body}</p>
-              ${dykFact.code ? `<button class="btn btn-soft btn-sm" style="margin-top:10px;" data-open-flag="${dykFact.code}">👀 Inspect Flag</button>` : ''}
+              ${dykFact.source ? `<p class="citation-line">📚 Source: <a href="${dykFact.source.url}" target="_blank" rel="noopener noreferrer">${dykFact.source.label}</a></p>` : ''}
+              ${dykFact.code ? `<button class="btn btn-soft btn-sm" style="margin-top:8px;" data-open-flag="${dykFact.code}">👀 Inspect Flag</button>` : ''}
             </div>
             <div class="dyk-trivia-box">
               <span class="family-badge" style="margin-bottom:6px;">${dt.q.isDaily ? '📅 Today’s Trivia (+10 ⭐)' : `🎲 ${dt.q.category}`}</span>
@@ -522,6 +523,7 @@
                 <p style="margin:10px 0 0;font-size:0.82rem;color:var(--ink-secondary);line-height:1.42;">
                   <strong>${dt.picked === dt.q.answer ? '✓ Correct!' : `Answer: ${dt.q.answer}.`}</strong> ${dt.q.fact}
                 </p>
+                ${dt.q.source ? `<p class="citation-line">📚 Source: <a href="${dt.q.source.url}" target="_blank" rel="noopener noreferrer">${dt.q.source.label}</a></p>` : ''}
               ` : ''}
             </div>
           </div>
@@ -2253,6 +2255,7 @@
               <div>
                 <h4 style="margin:0 0 3px;font-size:0.95rem;">${m.title}</h4>
                 <p style="margin:0;font-size:0.83rem;color:var(--ink-secondary);line-height:1.4;">${m.detail}</p>
+                ${m.source ? `<p class="citation-line" onclick="event.stopPropagation()">📚 <a href="${m.source.url}" target="_blank" rel="noopener noreferrer">${m.source.label}</a></p>` : ''}
               </div>
             </div>
           `).join('')}
@@ -2266,6 +2269,7 @@
             <div class="almanac-item">
               <h4>🎓 ${v.name} <span class="family-badge" style="margin-left:6px;">${v.badge}</span></h4>
               <p>${v.story}</p>
+              ${v.source ? `<p class="citation-line">📚 Source: <a href="${v.source.url}" target="_blank" rel="noopener noreferrer">${v.source.label}</a></p>` : ''}
             </div>
           `).join('')}
         </div>

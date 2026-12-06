@@ -2127,3 +2127,19 @@ h1, h2, h3, h4, .display-font {
   gap: 8px;
   flex-shrink: 0;
 }
+
+.citation-line {
+  margin: 7px 0 0;
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.citation-line a {
+  color: var(--accent-dusk);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+}
+.citation-line a:hover {
+  color: var(--accent-sage);
+}

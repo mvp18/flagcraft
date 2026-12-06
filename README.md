@@ -49,7 +49,13 @@ Traditional online flag quizzes inspired the motivation behind FlagCraft — mos
 - [Seterra (GeoGuessr) — Geography & Flag Quizzes](https://www.geoguessr.com/seterra)
 - [Flagle — Daily Tile-Reveal Flag Puzzle](https://www.flagle.io)
 
-### Flag Design Theory, Data & Assets
-- [NAVA — Good Flag, Bad Flag](https://nava.org/good-flag-bad-flag) (North American Vexillological Association — the 5 Principles of Good Flag Design featured in the optional *Fun With Flags Almanac*)
-- [Flagpedia](https://flagpedia.net) & [FlagCDN](https://flagcdn.com) (flag encyclopedia & optional high-resolution SVG coat-of-arms overlays when online)
-- [Duolingo Learning UX Research](https://blog.duolingo.com/) (inspiration for customizable pace plans, micro-lessons, pair-matching, and mistake-review loops)
+### Vexillology Literature, Trivia Sources & Flag Assets
+All historical facts, mathematical proportions, and vexillologist profiles in the **Did You Know?** section and **Fun With Flags Almanac** are cited inline and draw from these references:
+- **Whitney Smith**, *Flags Through the Ages and Across the World* (McGraw-Hill, 1975) — [FIAV Tribute](https://fiav.org/whitney-smith/)
+- **FIAV** (*Fédération internationale des associations de vexillologie*) — [fiav.org](https://fiav.org/) (International umbrella organization & Flag Identification System)
+- **Ted Kaye / NAVA** — [*Good Flag, Bad Flag: How to Design a Great Flag*](https://nava.org/good-flag-bad-flag) (North American Vexillological Association)
+- **Roman Mars** — [*Why city flags may be the worst-designed thing you've never noticed*](https://www.ted.com/talks/roman_mars_why_city_flags_may_be_the_worst_designed_thing_you_ve_never_noticed) (TED / 99% Invisible)
+- **Flags of the World (FOTW)** — [crwflags.com/fotw/flags/](https://www.crwflags.com/fotw/flags/) (including [Schedule 1 of the Constitution of Nepal](https://www.crwflags.com/fotw/flags/np-const.html) geometric construction method)
+- **Encyclopaedia Britannica** — [Flags of the World & Heraldry](https://www.britannica.com/topic/flag-heraldry)
+- **Flagpedia** & **FlagCDN** — [flagpedia.net](https://flagpedia.net) / [flagcdn.com](https://flagcdn.com) (flag encyclopedia & optional high-resolution SVG coat-of-arms overlays)
+- **Duolingo Learning UX Research** — [blog.duolingo.com](https://blog.duolingo.com/) (inspiration for customizable pace plans, micro-lessons, pair-matching, and mistake-review loops)
