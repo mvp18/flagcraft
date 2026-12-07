@@ -116,8 +116,8 @@
     } else {
       btn.classList.remove('signed-in');
       av.textContent = '👤';
-      lbl.textContent = 'Sign In';
-      btn.title = 'Sign in or create an account with email to save progress';
+      lbl.textContent = 'Sign In / Sign Up';
+      btn.title = 'Sign in or sign up with email to save progress across devices';
     }
   }
 
@@ -528,7 +528,7 @@
               ` : ''}
             </div>
           </div>
-          <button type="button" class="fwf-strip" data-open-almanac="math" title="Open Fun With Flags Almanac">
+          <button type="button" class="fwf-strip" data-open-almanac="math" title="Open Fun With Flags · Flag Trivia">
             <span class="fwf-thumb-wrap">
               <img src="assets/fun-with-flags.jpg" alt="Cozy living-room Fun With Flags recording studio illustration" class="fwf-thumb" loading="lazy" />
               <span class="fwf-rec-pill" aria-hidden="true">● REC</span>
@@ -2070,7 +2070,7 @@
           <button class="btn ${state.libraryMode === 'tsne' ? 'btn-sage' : 'btn-dusk'} btn-sm" id="toggle-tsne-btn">
             ${state.libraryMode === 'tsne' ? '🃏 Back to Family Cards' : '🌌 Visual Cluster Map (t-SNE)'}
           </button>
-          <button class="btn btn-soft btn-sm" id="open-almanac-btn">🤓 Fun With Flags Almanac</button>
+          <button class="btn btn-soft btn-sm" id="open-almanac-btn">🤓 Flag Trivia</button>
         </div>
       </section>
 
@@ -2332,8 +2332,8 @@
     content.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
         <div>
-          <span class="family-badge">🤓 Optional Deep Dive</span>
-          <h2 style="margin:4px 0 0;">Fun With Flags Almanac</h2>
+          <span class="family-badge">🤓 Deep Dive for the Ultimate Flag Nerds</span>
+          <h2 style="margin:4px 0 0;">Flag Trivia</h2>
         </div>
         <button class="icon-btn" id="close-modal-btn" aria-label="Close">✕</button>
       </div>

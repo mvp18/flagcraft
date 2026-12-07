@@ -8,7 +8,7 @@ Zero build step. Zero dependencies. Works 100% offline with crisp procedural SVG
 - **📚 Learn (Customizable Pace)**: Choose a **2, 3, 5, 7, or 14-day** plan; 14 visual families dynamically split across your schedule with 2-minute guided lessons, discovery cards, reverse visual picks, drag-arrow matching, and mistake redemption rounds.
 - **🎯 Practice**: Rapid **Flag Sequence Rush** (2–4 flags in a row), **Match Pairs (45s)** with curved drag-and-drop arrows, **Twin Showdown**, **Quick 10-Flag Quiz**, and spaced-repetition **Review Mistakes**.
 - **🎨 Flag Studio**: Interactive Montessori shape-and-color builder to morph and compare tricky lookalikes (UAE, Kuwait, Palestine, Jordan, Sudan, Nordics, Tricolors) plus Build-a-Flag Challenges.
-- **🌍 All Flags, 🌌 2D t-SNE Cluster Map & 🤓 Fun With Flags Almanac**: Instant search across all 199 flags + an interactive **2D t-SNE Flag Similarity Cluster Map** (3 switchable lenses: *Color + Shape*, *Color Only*, *Shape Only*, hover magnification, glowing nearest-neighbor tethers, and word-cloud sizing by Mastery or Mistakes) + optional collapsible vexillology lore drawers and a 4-tab Almanac.
+- **🌍 All Flags, 🌌 2D t-SNE Cluster Map & 🤓 Flag Trivia**: Instant search across all 199 flags + an interactive **2D t-SNE Flag Similarity Cluster Map** (3 switchable lenses: *Color + Shape*, *Color Only*, *Shape Only*, hover magnification, glowing nearest-neighbor tethers, and word-cloud sizing by Mastery or Mistakes) + optional collapsible vexillology lore drawers and a 4-tab Flag Trivia guide.
 - **🎨 3 Soothing Palettes & Marimba Audio**: Switch live between *Linen & Sage*, *Matcha Cloud*, and *Twilight Cozy*, with Web Audio API wooden marimba chimes.
 - **👤 Email Sign-Up & Progress Sync**: Works out of the box with local email profiles + Save Code transfer, and upgrades to cross-device cloud sync via free Supabase.
 
@@ -50,7 +50,7 @@ Traditional online flag quizzes inspired the motivation behind FlagCraft — mos
 - [Flagle — Daily Tile-Reveal Flag Puzzle](https://www.flagle.io)
 
 ### Vexillology Literature, Trivia Sources & Flag Assets
-All historical facts, mathematical proportions, and vexillologist profiles in the **Did You Know?** section and **Fun With Flags Almanac** are cited inline and draw from these references:
+All historical facts, mathematical proportions, and vexillologist profiles in the **Did You Know?** section and **Flag Trivia** modal are cited inline and draw from these references:
 - **Whitney Smith**, *Flags Through the Ages and Across the World* (McGraw-Hill, 1975) — [FIAV Tribute](https://fiav.org/whitney-smith/)
 - **FIAV** (*Fédération internationale des associations de vexillologie*) — [fiav.org](https://fiav.org/) (International umbrella organization & Flag Identification System)
 - **Ted Kaye / NAVA** — [*Good Flag, Bad Flag: How to Design a Great Flag*](https://nava.org/good-flag-bad-flag) (North American Vexillological Association)

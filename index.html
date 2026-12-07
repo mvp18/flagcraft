@@ -37,53 +37,61 @@
   <div class="app-shell">
     <!-- Top Header -->
     <header class="topbar">
-      <div class="brand" id="brand-home" role="button" tabindex="0" title="Back to Learn Path">
-        <div class="brand-mark" aria-hidden="true">
-          <span></span><span></span><span></span>
+      <div class="topbar-primary">
+        <div class="brand" id="brand-home" role="button" tabindex="0" title="Back to Learn Path">
+          <div class="brand-mark" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <div>
+            <h1 class="brand-title">FlagCraft</h1>
+            <p class="brand-sub">All 195 UN nations + 4 territories</p>
+          </div>
         </div>
-        <div>
-          <h1 class="brand-title">FlagCraft</h1>
-          <p class="brand-sub">All 195 UN nations + 4 territories</p>
-        </div>
+
+        <nav class="main-nav" aria-label="Main sections">
+          <button class="nav-pill active" data-view="learn">
+            <span class="nav-ico">📚</span><span>Learn</span>
+          </button>
+          <button class="nav-pill" data-view="practice">
+            <span class="nav-ico">🎯</span><span>Practice</span>
+          </button>
+          <button class="nav-pill" data-view="studio">
+            <span class="nav-ico">🎨</span><span>Flag Studio</span>
+          </button>
+          <button class="nav-pill" data-view="library">
+            <span class="nav-ico">🌍</span><span>All Flags</span>
+          </button>
+        </nav>
+
+        <button class="account-pill" id="account-btn" title="Sign in or sign up with email to save progress across devices">
+          <span class="account-avatar" id="account-avatar">👤</span>
+          <span id="account-label">Sign In / Sign Up</span>
+        </button>
       </div>
 
-      <nav class="main-nav" aria-label="Main sections">
-        <button class="nav-pill active" data-view="learn">
-          <span class="nav-ico">📚</span><span>Learn</span>
-        </button>
-        <button class="nav-pill" data-view="practice">
-          <span class="nav-ico">🎯</span><span>Practice</span>
-        </button>
-        <button class="nav-pill" data-view="studio">
-          <span class="nav-ico">🎨</span><span>Flag Studio</span>
-        </button>
-        <button class="nav-pill" data-view="library">
-          <span class="nav-ico">🌍</span><span>All Flags</span>
-        </button>
-      </nav>
+      <div class="topbar-meta">
+        <div class="topbar-stats">
+          <div class="xp-chip" id="xp-chip" title="Current streak & stars earned">
+            <span>🔥 <strong id="streak-text">1</strong></span>
+            <span class="chip-sep">·</span>
+            <span>⭐ <strong id="xp-text">0</strong></span>
+          </div>
+          <div class="mastery-chip" id="mastery-chip" title="Flags explored out of 199">
+            <span class="chip-dot"></span>
+            <span id="mastery-chip-text">0 / 199</span>
+          </div>
+        </div>
 
-      <div class="topbar-controls">
-        <div class="xp-chip" id="xp-chip" title="Current streak & stars earned">
-          <span>🔥 <strong id="streak-text">1</strong></span>
-          <span class="chip-sep">·</span>
-          <span>⭐ <strong id="xp-text">0</strong></span>
+        <div class="topbar-prefs">
+          <div class="theme-switcher" role="group" aria-label="Soothing color palette">
+            <button class="theme-dot active" data-theme="linen" title="Linen & Sage (Warm Cream)"></button>
+            <button class="theme-dot" data-theme="matcha" title="Matcha Cloud (Soft Mint)"></button>
+            <button class="theme-dot" data-theme="twilight" title="Twilight Cozy (Warm Dusk)"></button>
+          </div>
+          <button class="icon-btn" id="sound-toggle" title="Toggle soothing marimba sounds" aria-label="Toggle sound">
+            🔊
+          </button>
         </div>
-        <div class="mastery-chip" id="mastery-chip" title="Flags explored out of 199">
-          <span class="chip-dot"></span>
-          <span id="mastery-chip-text">0 / 199</span>
-        </div>
-        <div class="theme-switcher" role="group" aria-label="Soothing color palette">
-          <button class="theme-dot active" data-theme="linen" title="Linen & Sage (Warm Cream)"></button>
-          <button class="theme-dot" data-theme="matcha" title="Matcha Cloud (Soft Mint)"></button>
-          <button class="theme-dot" data-theme="twilight" title="Twilight Cozy (Warm Dusk)"></button>
-        </div>
-        <button class="icon-btn" id="sound-toggle" title="Toggle soothing marimba sounds" aria-label="Toggle sound">
-          🔊
-        </button>
-        <button class="account-pill" id="account-btn" title="Sign in or save progress with email">
-          <span class="account-avatar" id="account-avatar">👤</span>
-          <span id="account-label">Sign In</span>
-        </button>
       </div>
     </header>
 
