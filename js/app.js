@@ -282,10 +282,11 @@
 
   // ==================== STATE ====================
   const state = {
-    view: 'learn',          // 'learn' | 'lesson' | 'practice' | 'studio' | 'library' | 'family'
+    view: 'learn',          // 'learn' | 'lesson' | 'practice' | 'studio' | 'library' | 'family' | 'trivia'
     libraryFilter: 'all',   // 'all' | 'un195'
     libraryMode: 'cards',   // 'cards' | 'tsne'
     libraryQuery: '',
+    triviaTab: 'math',      // 'math' | 'people' | 'oddities' | 'rules'
     activeFamilyId: null,
     practicePool: 'all',    // Default to Global Mix (all 199 flags!) for rich worldwide variety!
     sprintLength: 3,        // 2, 3, or 4 flags per sequence
@@ -463,99 +464,44 @@
       `;
     };
 
-    if (!state.dailyTrivia && Trivia) {
-      state.dailyTrivia = { q: Trivia.getDailyTrivia(todayStr()), picked: null };
-    }
-    const dykFact = Trivia ? Trivia.getDailyDidYouKnow(todayStr()) : null;
-    const dt = state.dailyTrivia;
-
     return `
       ${renderPageGuide('learn', 'How to Learn All 199 Flags', [
-        '<strong>Pick your pace</strong> below (2, 3, 5, 7, or 14 days) — the daily plan adjusts automatically.',
-        'Tap <strong>▶ Start Lesson</strong> on any visual family to learn 4 lookalike flags at a time with stories &amp; quick checks.',
+        '<strong>Pick your pace</strong> on the top right (2, 3, 5, 7, or 14 days) — the daily plan below adjusts automatically.',
+        'Tap <strong>▶ Start Lesson</strong> on any visual family to learn 4 lookalike flags at a time with memory cues &amp; quick checks.',
         'Earn <strong>⭐ Stars</strong> on every right flag, then switch to <strong>🎯 Practice</strong> to build speed or play with friends!'
       ])}
 
-      <section class="hero-banner">
-        <div class="hero-copy">
-          <h2>📚 Learn all 195 countries (+ 4 territories) at your own pace.</h2>
-          <p>
-            Start here to learn! Flags are grouped into <strong>14 visual families</strong> so lookalikes click immediately.
-            <strong>${totalExplored}</strong> explored · <strong>${totalMastered}</strong> familiar/mastered.
-          </p>
-        </div>
-        <div class="hero-actions">
-          <button class="btn btn-sage" data-start-lesson="${nextFam.id}">▶ Next Lesson: ${nextFam.emoji} ${nextFam.name}</button>
-          <button class="btn btn-soft" id="go-practice-btn">🎯 Go to Practice</button>
-        </div>
-      </section>
-
-      ${dykFact && dt ? `
-        <section class="dyk-card">
-          <div class="pace-card-top" style="margin-bottom:12px;">
-            <h3>💡 Did You Know? · Daily Flag Trivia (${Trivia.TOTAL_BANK_ESTIMATE.toLocaleString()}+ Questions)</h3>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-soft btn-sm" id="dyk-next-trivia">🎲 Random Trivia</button>
-              <button class="btn btn-soft btn-sm" id="open-almanac-btn">📐 Math Flags &amp; Vexillologists</button>
-            </div>
+      <div class="learn-top-grid">
+        <section class="hero-banner learn-hero-card">
+          <div class="hero-copy">
+            <h2>📚 Learn all 195 countries (+ 4 territories) at your own pace.</h2>
+            <p>
+              Flags are grouped into <strong>14 visual families</strong> so lookalikes are easier to tell apart.
+              <strong>${totalExplored}</strong> explored · <strong>${totalMastered}</strong> familiar/mastered.
+            </p>
           </div>
-          <div class="dyk-grid">
-            <div class="dyk-fact-box">
-              <span class="family-badge" style="margin-bottom:6px;background:var(--bg-card);">${dykFact.tag}</span>
-              <h4 style="margin:2px 0 6px;font-size:1.02rem;">${dykFact.title}</h4>
-              <p style="margin:0;font-size:0.86rem;line-height:1.48;color:var(--ink-primary);">${dykFact.body}</p>
-              ${dykFact.source ? `<p class="citation-line">📚 Source: <a href="${dykFact.source.url}" target="_blank" rel="noopener noreferrer">${dykFact.source.label}</a></p>` : ''}
-              ${dykFact.code ? `<button class="btn btn-soft btn-sm" style="margin-top:8px;" data-open-flag="${dykFact.code}">👀 Inspect Flag</button>` : ''}
-            </div>
-            <div class="dyk-trivia-box">
-              <span class="family-badge" style="margin-bottom:6px;">${dt.q.isDaily ? '📅 Today’s Trivia (+10 ⭐)' : `🎲 ${dt.q.category}`}</span>
-              <p style="margin:2px 0 8px;font-weight:800;font-size:0.9rem;line-height:1.4;">${dt.q.question}</p>
-              <div class="dyk-choices">
-                ${dt.q.choices.map(ch => {
-                  let cls = '';
-                  if (dt.picked) {
-                    if (ch === dt.q.answer) cls = 'correct';
-                    else if (ch === dt.picked) cls = 'wrong';
-                  }
-                  return `<button class="dyk-choice-btn ${cls}" data-dyk-pick="${ch.replace(/"/g, '&quot;')}" ${dt.picked ? 'disabled' : ''}>${ch}</button>`;
-                }).join('')}
-              </div>
-              ${dt.picked ? `
-                <p style="margin:10px 0 0;font-size:0.82rem;color:var(--ink-secondary);line-height:1.42;">
-                  <strong>${dt.picked === dt.q.answer ? '✓ Correct!' : `Answer: ${dt.q.answer}.`}</strong> ${dt.q.fact}
-                </p>
-                ${dt.q.source ? `<p class="citation-line">📚 Source: <a href="${dt.q.source.url}" target="_blank" rel="noopener noreferrer">${dt.q.source.label}</a></p>` : ''}
-              ` : ''}
-            </div>
+          <div class="hero-actions">
+            <button class="btn btn-sage" data-start-lesson="${nextFam.id}">▶ Next Lesson: ${nextFam.emoji} ${nextFam.name}</button>
+            <button class="btn btn-soft" id="go-practice-btn">🎯 Go to Practice</button>
           </div>
-          <button type="button" class="fwf-strip" data-open-almanac="math" title="Open Fun With Flags · Flag Trivia">
-            <span class="fwf-thumb-wrap">
-              <img src="assets/fun-with-flags.jpg" alt="Cozy living-room Fun With Flags recording studio illustration" class="fwf-thumb" loading="lazy" />
-              <span class="fwf-rec-pill" aria-hidden="true">● REC</span>
-            </span>
-            <span class="fwf-strip-text">
-              <strong>🎬 Fun With Flags · Studio Corner</strong>
-              <span>A cozy nod to TV’s favorite living-room flag web series — explore Math Flags, Vexillologists &amp; Oddities →</span>
-            </span>
-          </button>
         </section>
-      ` : ''}
 
-      <!-- Customizable Study Pace Selector -->
-      <section class="pace-card">
-        <div class="pace-card-top">
-          <h3>🗓️ Pick Your Pace — How fast do you want to learn all ${FLAGS.length} flags?</h3>
-          <span class="pace-summary-pill">${activePace.ico} ${activePace.label} · ${activePace.mins}</span>
-        </div>
-        <div class="pace-options">
-          ${PACE_OPTIONS.map(p => `
-            <button class="pace-btn ${planDays === p.days ? 'active' : ''}" data-set-pace="${p.days}">
-              <span class="pace-btn-title">${p.ico} ${p.label}</span>
-              <span class="pace-btn-sub">${p.tag} · ${p.mins}</span>
-            </button>
-          `).join('')}
-        </div>
-      </section>
+        <!-- Customizable Study Pace Selector promoted to top-right -->
+        <section class="pace-card pace-card-side">
+          <div class="pace-card-top">
+            <h3>🗓️ Pick Your Pace</h3>
+            <span class="pace-summary-pill">${activePace.ico} ${activePace.label} · ${activePace.mins}</span>
+          </div>
+          <div class="pace-options pace-options-compact">
+            ${PACE_OPTIONS.map(p => `
+              <button class="pace-btn ${planDays === p.days ? 'active' : ''}" data-set-pace="${p.days}">
+                <span class="pace-btn-title">${p.ico} ${p.label}</span>
+                <span class="pace-btn-sub">${p.tag} · ${p.mins}</span>
+              </button>
+            `).join('')}
+          </div>
+        </section>
+      </div>
 
       ${weakFlags.length >= 2 ? `
         <div class="practice-hub-banner">
@@ -2257,17 +2203,11 @@
     document.getElementById('flag-modal').classList.add('hidden');
   }
 
-  // ==================== OPTIONAL FUN WITH FLAGS ALMANAC MODAL ====================
-  function openAlmanacModal(activeTab) {
-    const tab = activeTab || 'math';
-    const modal = document.getElementById('flag-modal');
-    const content = document.getElementById('flag-modal-content');
-    Sound.tap();
-
-    let bodyHTML = '';
+  // ==================== DEDICATED FLAG TRIVIA VIEW ====================
+  function buildFlagTriviaTabHTML(tab) {
     if (tab === 'math') {
-      bodyHTML = `
-        <p class="muted" style="font-size:0.86rem;margin:10px 0 0;">Flags built on real geometry, Golden Ratio proportions, celestial maps &amp; optical physics (tap any flag to inspect!):</p>
+      return `
+        <p class="muted" style="font-size:0.86rem;margin:12px 0 0;">Flags built on real geometry, Golden Ratio proportions, celestial maps &amp; optical physics (tap any flag to inspect!):</p>
         <div class="almanac-list">
           ${(Trivia ? Trivia.MATH_FLAGS : []).map(m => `
             <div class="oddity-row" data-almanac-flag="${m.code}">
@@ -2281,9 +2221,10 @@
           `).join('')}
         </div>
       `;
-    } else if (tab === 'people') {
-      bodyHTML = `
-        <p class="muted" style="font-size:0.86rem;margin:10px 0 0;">Meet the famous vexillologists, historians, and 17-year-olds behind iconic world flags:</p>
+    }
+    if (tab === 'people') {
+      return `
+        <p class="muted" style="font-size:0.86rem;margin:12px 0 0;">Meet the famous vexillologists, historians, and 17-year-olds behind iconic world flags:</p>
         <div class="almanac-list">
           ${(Trivia ? Trivia.VEXILLOLOGISTS : []).map(v => `
             <div class="almanac-item">
@@ -2294,9 +2235,10 @@
           `).join('')}
         </div>
       `;
-    } else if (tab === 'rules') {
-      bodyHTML = `
-        <p class="muted" style="font-size:0.86rem;margin:10px 0 0;">NAVA’s 5 Principles of <em>Good Flag, Bad Flag</em> + core flag anatomy terms:</p>
+    }
+    if (tab === 'rules') {
+      return `
+        <p class="muted" style="font-size:0.86rem;margin:12px 0 0;">NAVA’s 5 Principles of <em>Good Flag, Bad Flag</em> + core flag anatomy terms:</p>
         <div class="almanac-list">
           ${ALMANAC.principles.map(p => `
             <div class="almanac-item">
@@ -2312,22 +2254,107 @@
           `).join('')}
         </div>
       `;
-    } else {
-      bodyHTML = `
-        <p class="muted" style="font-size:0.86rem;margin:10px 0 0;">Wild real-world flag quirks &amp; pattern trivia (tap any row to inspect the flag!):</p>
-        <div class="almanac-list">
-          ${ALMANAC.oddities.map(o => `
-            <div class="oddity-row" data-almanac-flag="${o.code}">
-              <div class="oddity-flag">${VL.renderFlagHTML(o.code)}</div>
-              <div>
-                <h4 style="margin:0 0 3px;font-size:0.95rem;">${o.title}</h4>
-                <p style="margin:0;font-size:0.83rem;color:var(--ink-secondary);line-height:1.4;">${o.fact}</p>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      `;
     }
+    return `
+      <p class="muted" style="font-size:0.86rem;margin:12px 0 0;">Wild real-world flag quirks &amp; pattern trivia (tap any row to inspect the flag!):</p>
+      <div class="almanac-list">
+        ${ALMANAC.oddities.map(o => `
+          <div class="oddity-row" data-almanac-flag="${o.code}">
+            <div class="oddity-flag">${VL.renderFlagHTML(o.code)}</div>
+            <div>
+              <h4 style="margin:0 0 3px;font-size:0.95rem;">${o.title}</h4>
+              <p style="margin:0;font-size:0.83rem;color:var(--ink-secondary);line-height:1.4;">${o.fact}</p>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderTrivia() {
+    if (!state.dailyTrivia && Trivia) {
+      state.dailyTrivia = { q: Trivia.getDailyTrivia(todayStr()), picked: null };
+    }
+    const dykFact = Trivia ? Trivia.getDailyDidYouKnow(todayStr()) : null;
+    const dt = state.dailyTrivia;
+    const tab = state.triviaTab || 'math';
+
+    return `
+      <section class="trivia-hero">
+        <div class="trivia-hero-copy">
+          <span class="family-badge">🤓 Deep Dive for the Ultimate Flag Nerds</span>
+          <h2>💡 Fun With Flags · Flag Trivia</h2>
+          <p>
+            Test yourself on <strong>${Trivia ? Trivia.TOTAL_BANK_ESTIMATE.toLocaleString() : '1,600'}+ trivia questions</strong>,
+            mathematical flag geometry, famous vexillologists, and unusual world flag stories — all with inline sources.
+          </p>
+        </div>
+        <figure class="fwf-banner trivia-hero-art">
+          <div class="fwf-banner-media">
+            <img src="assets/fun-with-flags.jpg" alt="Fun With Flags studio illustration inspired by Sheldon and Amy" />
+            <span class="fwf-rec-pill" aria-hidden="true">● REC</span>
+          </div>
+          <figcaption>🎬 Now recording: inspired by Sheldon &amp; Amy’s <em>Fun With Flags</em>!</figcaption>
+        </figure>
+      </section>
+
+      ${dykFact && dt ? `
+        <section class="dyk-card">
+          <div class="pace-card-top" style="margin-bottom:12px;">
+            <h3>💡 Did You Know? · Daily Flag Trivia (${Trivia.TOTAL_BANK_ESTIMATE.toLocaleString()}+ Questions)</h3>
+            <button class="btn btn-soft btn-sm" id="dyk-next-trivia">🎲 Random Trivia</button>
+          </div>
+          <div class="dyk-grid">
+            <div class="dyk-fact-box">
+              <span class="family-badge" style="margin-bottom:6px;background:var(--bg-card);">${dykFact.tag}</span>
+              <h4 style="margin:2px 0 6px;font-size:1.02rem;">${dykFact.title}</h4>
+              <p style="margin:0;font-size:0.86rem;line-height:1.48;color:var(--ink-primary);">${dykFact.body}</p>
+              ${dykFact.source ? `<p class="citation-line">📚 Source: <a href="${dykFact.source.url}" target="_blank" rel="noopener noreferrer">${dykFact.source.label}</a></p>` : ''}
+              ${dykFact.code ? `<button class="btn btn-soft btn-sm" style="margin-top:8px;" data-open-flag="${dykFact.code}">👀 Inspect Flag</button>` : ''}
+            </div>
+            <div class="dyk-trivia-box">
+              <span class="family-badge" style="margin-bottom:6px;">${dt.q.isDaily ? '📅 Today’s Trivia (+10 ⭐)' : `🎲 ${dt.q.category}`}</span>
+              <p style="margin:2px 0 8px;font-weight:800;font-size:0.9rem;line-height:1.4;">${dt.q.question}</p>
+              <div class="dyk-choices">
+                ${dt.q.choices.map(ch => {
+                  let cls = '';
+                  if (dt.picked) {
+                    if (ch === dt.q.answer) cls = 'correct';
+                    else if (ch === dt.picked) cls = 'wrong';
+                  }
+                  return `<button class="dyk-choice-btn ${cls}" data-dyk-pick="${ch.replace(/"/g, '&quot;')}" ${dt.picked ? 'disabled' : ''}>${ch}</button>`;
+                }).join('')}
+              </div>
+              ${dt.picked ? `
+                <p style="margin:10px 0 0;font-size:0.82rem;color:var(--ink-secondary);line-height:1.42;">
+                  <strong>${dt.picked === dt.q.answer ? '✓ Correct!' : `Answer: ${dt.q.answer}.`}</strong> ${dt.q.fact}
+                </p>
+                ${dt.q.source ? `<p class="citation-line">📚 Source: <a href="${dt.q.source.url}" target="_blank" rel="noopener noreferrer">${dt.q.source.label}</a></p>` : ''}
+              ` : ''}
+            </div>
+          </div>
+        </section>
+      ` : ''}
+
+      <section class="dyk-card">
+        <div class="seg-group" style="width:100%;flex-wrap:wrap;">
+          <button class="seg-btn ${tab === 'math' ? 'active' : ''}" data-page-trivia-tab="math" style="flex:1;">📐 Math Flags</button>
+          <button class="seg-btn ${tab === 'people' ? 'active' : ''}" data-page-trivia-tab="people" style="flex:1;">🎓 Vexillologists</button>
+          <button class="seg-btn ${tab === 'oddities' ? 'active' : ''}" data-page-trivia-tab="oddities" style="flex:1;">✨ Oddities</button>
+          <button class="seg-btn ${tab === 'rules' ? 'active' : ''}" data-page-trivia-tab="rules" style="flex:1;">📖 Rules &amp; Terms</button>
+        </div>
+        ${buildFlagTriviaTabHTML(tab)}
+      </section>
+    `;
+  }
+
+  // ==================== OPTIONAL FLAG TRIVIA MODAL ====================
+  function openAlmanacModal(activeTab) {
+    const tab = activeTab || 'math';
+    const modal = document.getElementById('flag-modal');
+    const content = document.getElementById('flag-modal-content');
+    Sound.tap();
+    const bodyHTML = buildFlagTriviaTabHTML(tab);
 
     content.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -2340,10 +2367,10 @@
 
       <figure class="fwf-banner">
         <div class="fwf-banner-media">
-          <img src="assets/fun-with-flags.jpg" alt="Cozy papercraft living-room Fun With Flags recording studio illustration" />
+          <img src="assets/fun-with-flags.jpg" alt="Fun With Flags studio illustration inspired by Sheldon and Amy" />
           <span class="fwf-rec-pill" aria-hidden="true">● REC</span>
         </div>
-        <figcaption>Now recording: our cozy papercraft homage to TV’s favorite living-room flag web series! 🎬</figcaption>
+        <figcaption>🎬 Now recording: inspired by Sheldon &amp; Amy’s <em>Fun With Flags</em>!</figcaption>
       </figure>
 
       <div class="seg-group" style="width:100%;flex-wrap:wrap;">
@@ -3056,6 +3083,7 @@
     else if (state.view === 'studio') stage.innerHTML = renderStudio();
     else if (state.view === 'library') stage.innerHTML = renderLibrary();
     else if (state.view === 'family') stage.innerHTML = renderFamilyDetail();
+    else if (state.view === 'trivia') stage.innerHTML = renderTrivia();
 
     bindStageEvents(stage);
 
@@ -3201,11 +3229,25 @@
       bindMatchBoard(boardEl);
     });
 
-    // Open Fun With Flags Almanac
+    // Open Flag Trivia view / tabs
     const almanacBtn = stage.querySelector('#open-almanac-btn');
-    if (almanacBtn) almanacBtn.onclick = () => openAlmanacModal('math');
+    if (almanacBtn) almanacBtn.onclick = () => { Sound.tap(); setView('trivia'); };
     stage.querySelectorAll('[data-open-almanac]').forEach(el => {
-      el.onclick = () => openAlmanacModal(el.dataset.openAlmanac || 'math');
+      el.onclick = () => {
+        Sound.tap();
+        state.triviaTab = el.dataset.openAlmanac || 'math';
+        setView('trivia');
+      };
+    });
+    stage.querySelectorAll('[data-page-trivia-tab]').forEach(btn => {
+      btn.onclick = () => {
+        Sound.tap();
+        state.triviaTab = btn.dataset.pageTriviaTab;
+        render();
+      };
+    });
+    stage.querySelectorAll('[data-almanac-flag]').forEach(row => {
+      row.onclick = () => openFlagModal(row.dataset.almanacFlag);
     });
 
     // All Flags view mode (Family Cards vs t-SNE Cluster Map), filter & search
