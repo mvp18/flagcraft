@@ -528,6 +528,16 @@
               ` : ''}
             </div>
           </div>
+          <button type="button" class="fwf-strip" data-open-almanac="math" title="Open Fun With Flags Almanac">
+            <span class="fwf-thumb-wrap">
+              <img src="assets/fun-with-flags.jpg" alt="Cozy living-room Fun With Flags recording studio illustration" class="fwf-thumb" loading="lazy" />
+              <span class="fwf-rec-pill" aria-hidden="true">● REC</span>
+            </span>
+            <span class="fwf-strip-text">
+              <strong>🎬 Fun With Flags · Studio Corner</strong>
+              <span>A cozy nod to TV’s favorite living-room flag web series — explore Math Flags, Vexillologists &amp; Oddities →</span>
+            </span>
+          </button>
         </section>
       ` : ''}
 
@@ -2328,6 +2338,14 @@
         <button class="icon-btn" id="close-modal-btn" aria-label="Close">✕</button>
       </div>
 
+      <figure class="fwf-banner">
+        <div class="fwf-banner-media">
+          <img src="assets/fun-with-flags.jpg" alt="Cozy papercraft living-room Fun With Flags recording studio illustration" />
+          <span class="fwf-rec-pill" aria-hidden="true">● REC</span>
+        </div>
+        <figcaption>Now recording: our cozy papercraft homage to TV’s favorite living-room flag web series! 🎬</figcaption>
+      </figure>
+
       <div class="seg-group" style="width:100%;flex-wrap:wrap;">
         <button class="seg-btn ${tab === 'math' ? 'active' : ''}" data-almanac-tab="math" style="flex:1;">📐 Math Flags</button>
         <button class="seg-btn ${tab === 'people' ? 'active' : ''}" data-almanac-tab="people" style="flex:1;">🎓 Vexillologists</button>
@@ -3186,6 +3204,9 @@
     // Open Fun With Flags Almanac
     const almanacBtn = stage.querySelector('#open-almanac-btn');
     if (almanacBtn) almanacBtn.onclick = () => openAlmanacModal('math');
+    stage.querySelectorAll('[data-open-almanac]').forEach(el => {
+      el.onclick = () => openAlmanacModal(el.dataset.openAlmanac || 'math');
+    });
 
     // All Flags view mode (Family Cards vs t-SNE Cluster Map), filter & search
     let mountedClusterApi = null;

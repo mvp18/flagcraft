@@ -1885,6 +1885,114 @@ h1, h2, h3, h4, .display-font {
   flex-shrink: 0;
 }
 
+/* ==================== FUN WITH FLAGS STUDIO HOMAGE ==================== */
+.fwf-banner {
+  margin: 0 0 14px;
+  background: var(--bg-subtle);
+  border: 2px solid var(--border-strong);
+  border-radius: 18px;
+  padding: 8px;
+  overflow: hidden;
+}
+.fwf-banner-media {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: var(--bg-card);
+}
+.fwf-banner-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.fwf-banner figcaption {
+  margin-top: 7px;
+  padding: 0 4px 2px;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  text-align: center;
+  line-height: 1.4;
+}
+.fwf-rec-pill {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(38, 32, 28, 0.78);
+  color: #FF8E7E;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
+}
+.fwf-strip {
+  width: 100%;
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-soft);
+  border-radius: 16px;
+  padding: 9px 12px;
+  cursor: pointer;
+  color: var(--ink-primary);
+  font-family: inherit;
+  transition: border-color 0.15s ease, transform 0.14s ease, box-shadow 0.15s ease;
+}
+.fwf-strip:hover {
+  border-color: var(--accent-sage);
+  transform: translateY(-1px);
+  box-shadow: var(--card-shadow);
+}
+.fwf-thumb-wrap {
+  position: relative;
+  width: 112px;
+  height: 64px;
+  border-radius: 11px;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-card);
+}
+.fwf-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.fwf-thumb-wrap .fwf-rec-pill {
+  top: 5px;
+  left: 5px;
+  font-size: 0.58rem;
+  padding: 1px 5px;
+}
+.fwf-strip-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.fwf-strip-text strong {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.92rem;
+  color: var(--ink-primary);
+}
+.fwf-strip-text span {
+  font-size: 0.81rem;
+  color: var(--ink-secondary);
+  line-height: 1.38;
+}
+@media (max-width: 560px) {
+  .fwf-strip { flex-direction: column; align-items: flex-start; }
+  .fwf-thumb-wrap { width: 100%; height: 120px; }
+}
+
 /* ==================== SUBTLE CITATIONS FOOTER ==================== */
 .site-footer {
   margin-top: 44px;
