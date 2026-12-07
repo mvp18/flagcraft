@@ -284,6 +284,7 @@
   const state = {
     view: 'learn',          // 'learn' | 'lesson' | 'practice' | 'studio' | 'library' | 'family'
     libraryFilter: 'all',   // 'all' | 'un195'
+    libraryMode: 'cards',   // 'cards' | 'tsne'
     libraryQuery: '',
     activeFamilyId: null,
     practicePool: 'all',    // Default to Global Mix (all 199 flags!) for rich worldwide variety!
@@ -1975,6 +1976,9 @@
 
   // ==================== 4. ALL FLAGS (SEARCHABLE VISUAL GUIDE) ====================
   function renderLibraryBody() {
+    if (state.libraryMode === 'tsne' && VL.ClusterMap) {
+      return VL.ClusterMap.renderHTML();
+    }
     const q = state.libraryQuery.trim().toLowerCase();
     if (q) {
       const baseList = state.libraryFilter === 'un195' ? FLAGS.filter(f => !f.territory) : FLAGS;
@@ -2050,9 +2054,12 @@
       <section class="hero-banner" style="padding:18px 24px;margin-bottom:16px;">
         <div class="hero-copy">
           <h2>🌍 World Flag Guide (${FLAGS.length} Flags)</h2>
-          <p>Browse all <strong>195 UN countries + 4 territories</strong> organized into 14 visual families, or search instantly below.</p>
+          <p>Browse all <strong>195 UN countries + 4 territories</strong> as visual families, or explore our interactive <strong>2D t-SNE Similarity Cluster Map</strong>!</p>
         </div>
         <div class="hero-actions">
+          <button class="btn ${state.libraryMode === 'tsne' ? 'btn-sage' : 'btn-dusk'} btn-sm" id="toggle-tsne-btn">
+            ${state.libraryMode === 'tsne' ? '🃏 Back to Family Cards' : '🌌 Visual Cluster Map (t-SNE)'}
+          </button>
           <button class="btn btn-soft btn-sm" id="open-almanac-btn">🤓 Fun With Flags Almanac</button>
         </div>
       </section>
@@ -2079,10 +2086,13 @@
 
       <div class="filter-row">
         <div class="seg-group">
-          <button class="seg-btn ${state.libraryFilter === 'all' ? 'active' : ''}" data-filter="all">All 14 Families (${FLAGS.length})</button>
+          <button class="seg-btn ${state.libraryMode === 'cards' ? 'active' : ''}" data-lib-mode="cards">🃏 Family Cards</button>
+          <button class="seg-btn ${state.libraryMode === 'tsne' ? 'active' : ''}" data-lib-mode="tsne">🌌 Visual Cluster Map (t-SNE)</button>
+        </div>
+        <div class="seg-group">
+          <button class="seg-btn ${state.libraryFilter === 'all' ? 'active' : ''}" data-filter="all">All 199 Flags</button>
           <button class="seg-btn ${state.libraryFilter === 'un195' ? 'active' : ''}" data-filter="un195">🇺🇳 ${unCount} UN Countries</button>
         </div>
-        <span class="muted" style="font-size:0.86rem;font-weight:700;">Tap any family card to explore its flags</span>
       </div>
       <div id="library-results">${renderLibraryBody()}</div>
     `;
@@ -3177,11 +3187,47 @@
     const almanacBtn = stage.querySelector('#open-almanac-btn');
     if (almanacBtn) almanacBtn.onclick = () => openAlmanacModal('math');
 
-    // All Flags filter & search
+    // All Flags view mode (Family Cards vs t-SNE Cluster Map), filter & search
+    let mountedClusterApi = null;
+    const mountClusterIfActive = () => {
+      if (state.view === 'library' && state.libraryMode === 'tsne' && VL.ClusterMap) {
+        const resEl = document.getElementById('library-results');
+        if (resEl) {
+          mountedClusterApi = VL.ClusterMap.mount(resEl, {
+            getQuery: () => state.libraryQuery,
+            isUnOnly: () => state.libraryFilter === 'un195',
+            getMastery: (code) => getMastery(code),
+            getStats: (code) => (meta.stats && meta.stats[code]) || null,
+            openFlagModal: (code) => openFlagModal(code)
+          });
+        }
+      }
+    };
+    mountClusterIfActive();
+
+    const tsneBtn = stage.querySelector('#toggle-tsne-btn');
+    if (tsneBtn) {
+      tsneBtn.onclick = () => {
+        Sound.snap();
+        state.libraryMode = state.libraryMode === 'tsne' ? 'cards' : 'tsne';
+        render();
+      };
+    }
+    stage.querySelectorAll('[data-lib-mode]').forEach(btn => {
+      btn.onclick = () => {
+        Sound.snap();
+        state.libraryMode = btn.dataset.libMode;
+        render();
+      };
+    });
     stage.querySelectorAll('[data-filter]').forEach(btn => {
       btn.onclick = () => { Sound.tap(); state.libraryFilter = btn.dataset.filter; render(); };
     });
     const updateLibraryResultsOnly = () => {
+      if (state.libraryMode === 'tsne' && mountedClusterApi) {
+        mountedClusterApi.refreshFilter();
+        return;
+      }
       const resultsEl = document.getElementById('library-results');
       if (resultsEl) {
         resultsEl.innerHTML = renderLibraryBody();

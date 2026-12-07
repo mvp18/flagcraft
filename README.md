@@ -8,7 +8,7 @@ Zero build step. Zero dependencies. Works 100% offline with crisp procedural SVG
 - **📚 Learn (Customizable Pace)**: Choose a **2, 3, 5, 7, or 14-day** plan; 14 visual families dynamically split across your schedule with 2-minute guided lessons, discovery cards, reverse visual picks, drag-arrow matching, and mistake redemption rounds.
 - **🎯 Practice**: Rapid **Flag Sequence Rush** (2–4 flags in a row), **Match Pairs (45s)** with curved drag-and-drop arrows, **Twin Showdown**, **Quick 10-Flag Quiz**, and spaced-repetition **Review Mistakes**.
 - **🎨 Flag Studio**: Interactive Montessori shape-and-color builder to morph and compare tricky lookalikes (UAE, Kuwait, Palestine, Jordan, Sudan, Nordics, Tricolors) plus Build-a-Flag Challenges.
-- **🌍 All Flags & 🤓 Fun With Flags Almanac**: Instant search across all 199 flags + optional collapsible vexillology lore drawers and an Almanac covering the 5 Design Rules, flag anatomy glossary, and wild flag oddities.
+- **🌍 All Flags, 🌌 2D t-SNE Cluster Map & 🤓 Fun With Flags Almanac**: Instant search across all 199 flags + an interactive **2D t-SNE Flag Similarity Cluster Map** (3 switchable lenses: *Color + Shape*, *Color Only*, *Shape Only*, hover magnification, glowing nearest-neighbor tethers, and word-cloud sizing by Mastery or Mistakes) + optional collapsible vexillology lore drawers and a 4-tab Almanac.
 - **🎨 3 Soothing Palettes & Marimba Audio**: Switch live between *Linen & Sage*, *Matcha Cloud*, and *Twilight Cozy*, with Web Audio API wooden marimba chimes.
 - **👤 Email Sign-Up & Progress Sync**: Works out of the box with local email profiles + Save Code transfer, and upgrades to cross-device cloud sync via free Supabase.
 

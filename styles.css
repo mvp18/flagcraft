@@ -2143,3 +2143,250 @@ h1, h2, h3, h4, .display-font {
 .citation-line a:hover {
   color: var(--accent-sage);
 }
+
+/* ==================== 2D t-SNE FLAG SIMILARITY CLUSTER MAP ==================== */
+.tsne-shell {
+  background: var(--bg-card);
+  border: 2px solid var(--border-soft);
+  border-radius: 24px;
+  padding: 18px 20px;
+  box-shadow: var(--card-shadow);
+}
+.tsne-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.tsne-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.tsne-fam-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-soft);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.tsne-fam-chip:hover {
+  border-color: var(--accent-dusk);
+  color: var(--ink-primary);
+}
+.tsne-fam-chip.active {
+  background: var(--accent-dusk-soft);
+  border-color: var(--accent-dusk);
+  color: var(--ink-primary);
+}
+.tsne-dot-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.tsne-main-grid {
+  display: grid;
+  grid-template-columns: 1fr 290px;
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .tsne-main-grid { grid-template-columns: 1fr; }
+}
+
+.tsne-viewport {
+  position: relative;
+  width: 100%;
+  max-height: 610px;
+  overflow: auto;
+  border-radius: 20px;
+  border: 2px solid var(--border-soft);
+  background: var(--bg-subtle);
+}
+.tsne-canvas {
+  position: relative;
+  min-width: 100%;
+  min-height: 590px;
+  transition: width 0.25s ease, height 0.25s ease;
+}
+.tsne-grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle, var(--border-strong) 1.2px, transparent 1.2px);
+  background-size: 28px 28px;
+  opacity: 0.45;
+  pointer-events: none;
+}
+.tsne-tethers-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 20;
+}
+.tsne-nodes {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+
+.tsne-node {
+  position: absolute;
+  transform: translate(-50%, -50%) scale(var(--node-scale, 1));
+  background: transparent;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  z-index: 4;
+  transition:
+    left 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+}
+.tsne-mini-flag {
+  width: 32px;
+  border-radius: 5px;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  transition: box-shadow 0.18s ease;
+}
+.tsne-mini-flag .flag-svg-wrap {
+  border-radius: 4px;
+  border-width: 1px;
+  box-shadow: none;
+}
+.tsne-dot-node {
+  display: block;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid var(--bg-card);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+}
+.tsne-node-label {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  margin-top: 3px;
+  background: var(--ink-primary);
+  color: var(--bg-card);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.56rem;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 2px 6px;
+  border-radius: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+
+.tsne-node.edge-right .tsne-node-label {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.tsne-node.edge-left .tsne-node-label {
+  left: 0;
+  transform: none;
+}
+
+/* Hover / Focus Fisheye Magnification & Nearest-Neighbor Glow */
+.tsne-node.is-neighbor {
+  transform: translate(-50%, -50%) scale(calc(var(--node-scale, 1) * 1.48));
+  z-index: 25;
+}
+.tsne-node.is-neighbor .tsne-mini-flag {
+  box-shadow: 0 0 0 2px var(--accent-coral), 0 6px 14px rgba(0, 0, 0, 0.22);
+}
+.tsne-node.is-neighbor .tsne-node-label {
+  opacity: 0.92;
+}
+.tsne-node.is-focus {
+  transform: translate(-50%, -50%) scale(2.45);
+  z-index: 50;
+}
+.tsne-node.is-focus .tsne-mini-flag {
+  box-shadow: 0 0 0 2.5px var(--accent-sage), 0 10px 24px rgba(0, 0, 0, 0.30);
+}
+.tsne-node.is-focus .tsne-dot-node {
+  transform: scale(1.2);
+  box-shadow: 0 0 0 2.5px var(--accent-sage);
+}
+.tsne-node.is-focus .tsne-node-label {
+  opacity: 1;
+}
+.tsne-node.is-dimmed {
+  opacity: 0.16;
+  z-index: 1;
+}
+
+/* Right-hand Hover Inspector Card */
+.tsne-inspector {
+  background: var(--bg-subtle);
+  border: 2px solid var(--border-soft);
+  border-radius: 20px;
+  padding: 16px;
+}
+.tsne-insp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.tsne-insp-flag {
+  max-width: 210px;
+  margin: 0 auto;
+}
+.tsne-neighbors-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tsne-neighbor-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  text-align: left;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-soft);
+  border-radius: 11px;
+  padding: 6px 9px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition: border-color 0.13s ease, transform 0.12s ease;
+}
+.tsne-neighbor-chip:hover {
+  border-color: var(--accent-coral);
+  transform: translateX(3px);
+}
+.tsne-n-flag {
+  width: 30px;
+  flex-shrink: 0;
+}
+.tsne-n-flag .flag-svg-wrap {
+  border-radius: 4px;
+  box-shadow: none;
+}
