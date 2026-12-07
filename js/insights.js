@@ -132,7 +132,7 @@ window.FlagCraft = window.FlagCraft || {};
     'diagonals':          { title: 'Diagonal Daredevil',     emoji: '⚡', adj: 'Dynamic' },
     'island-stars':       { title: 'Ocean Constellation Scout', emoji: '🌊', adj: 'Perceptive' },
     'slavic-crests':      { title: 'Heraldry Detective',     emoji: '🛡️', adj: 'Detail-Driven' },
-    'unique-icons':       { title: 'Iconic Legend',          emoji: '🦚', adj: 'Unmistakable' }
+    'unique-icons':       { title: 'Symbol Spotter',         emoji: '🦚', adj: 'Distinctive' }
   };
 
   function computePlayerInsights(stats, sessionLog) {

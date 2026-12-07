@@ -143,7 +143,7 @@ window.FlagCraft.FAMILIES = [
   {
     id: 'unique-icons',
     day: 2,
-    name: 'Unmistakable Icons',
+    name: 'Signature Symbols',
     emoji: '🦚',
     accent: '#5B8C75',
     tagline: 'Maple leaves, parrots, hats, dragons, and one-of-a-kind silhouettes.',
@@ -1449,7 +1449,7 @@ window.FlagCraft.FLAGS = [
     svg: { type: 'h3', colors: ['#CC0000', '#FFFFFF', '#006600'], weights: [2, 3, 2], emblem: 'gold-crown' }
   },
 
-  // ===================== 14. UNMISTAKABLE ICONS (Day 2 — 24 flags) =====================
+  // ===================== 14. SIGNATURE SYMBOLS (Day 2 — 24 flags) =====================
   {
     code: 'ca', name: 'Canada', family: 'unique-icons', day: 2,
     cue: 'Red-White-Red vertical bars with one giant, unmistakable red MAPLE LEAF right in the center!',
