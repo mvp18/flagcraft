@@ -1,12 +1,17 @@
 name = "flagcraft-api"
 main = "worker.js"
-compatibility_date = "2026-12-06"
+compatibility_date = "2026-12-09"
 
 [observability]
 enabled = true
 
 [observability.traces]
 enabled = true
+
+[vars]
+GITHUB_REPO = "mvp18/flagcraft"
+ADMIN_EMAILS = "soumava2016@gmail.com"
+TURNSTILE_HOSTNAMES = "mvp18.github.io"
 
 # Free Cloudflare R2 bucket (10 GB free/month, zero egress fees!)
 # Create once with: npx wrangler r2 bucket create flagcraft-data

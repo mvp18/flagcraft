@@ -77,13 +77,41 @@ window.FlagCraft = window.FlagCraft || {};
     return data;
   }
 
+  function detectDeviceKind() {
+    const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    if (isStandalone) return 'installed_pwa';
+    const mobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    const smallViewport = window.innerWidth <= 768;
+    return (mobileUA || smallViewport) ? 'mobile_browser' : 'desktop';
+  }
+
   let syncTimer = null;
+  let pendingPayload = null;
+
+  window.addEventListener('pagehide', () => {
+    if (pendingPayload && session && session.mode === 'cloudflare' && isCloudflare) {
+      try {
+        fetch(`${cfUrl}/api/progress`, {
+          method: 'PUT',
+          keepalive: true,
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.accessToken}`
+          },
+          body: JSON.stringify({ data: pendingPayload, profile: { ...(session.profile || {}), device: detectDeviceKind() } })
+        }).catch(() => {});
+        pendingPayload = null;
+      } catch (e) {}
+    }
+  });
 
   window.FlagCraft.Auth = {
     isCloud: () => isCloudConfigured,
     isCloudflare: () => isCloudflare,
     backendLabel: () => isCloudflare ? 'Cloudflare R2 Cloud' : (isSupabase ? 'Supabase Cloud' : 'Local Profile'),
     getUser: () => session,
+    isAdmin: () => Boolean(session && session.isAdmin),
+    detectDeviceKind,
 
     async signUp(email, password, currentGuestPayload, profileInfo) {
       const cleanEmail = String(email || '').trim().toLowerCase();
@@ -92,15 +120,32 @@ window.FlagCraft = window.FlagCraft || {};
 
       const profile = {
         name: String((profileInfo && profileInfo.name) || cleanEmail.split('@')[0]).trim().slice(0, 40),
-        country: String((profileInfo && profileInfo.country) || '').trim().slice(0, 40)
+        country: String((profileInfo && profileInfo.country) || '').trim().slice(0, 40),
+        device: detectDeviceKind(),
+        consent: typeof (profileInfo && profileInfo.consent) === 'boolean' ? profileInfo.consent : undefined
       };
 
       if (isCloudflare) {
         const res = await apiFetch(cfUrl, '/api/auth/signup', {
           method: 'POST',
-          body: JSON.stringify({ email: cleanEmail, password, name: profile.name, country: profile.country, data: currentGuestPayload })
+          body: JSON.stringify({
+            email: cleanEmail,
+            password,
+            name: profile.name,
+            country: profile.country,
+            device: profile.device,
+            consent: profile.consent,
+            data: currentGuestPayload
+          })
         });
-        const sess = { email: cleanEmail, userId: cleanEmail, accessToken: res.token, profile: res.profile || profile, mode: 'cloudflare' };
+        const sess = {
+          email: cleanEmail,
+          userId: cleanEmail,
+          accessToken: res.token,
+          profile: res.profile || profile,
+          isAdmin: Boolean(res.isAdmin),
+          mode: 'cloudflare'
+        };
         saveSession(sess);
         return { user: sess, data: res.data || currentGuestPayload };
       }
@@ -147,7 +192,14 @@ window.FlagCraft = window.FlagCraft || {};
           method: 'POST',
           body: JSON.stringify({ email: cleanEmail, password })
         });
-        const sess = { email: cleanEmail, userId: cleanEmail, accessToken: res.token, profile: res.profile || {}, mode: 'cloudflare' };
+        const sess = {
+          email: cleanEmail,
+          userId: cleanEmail,
+          accessToken: res.token,
+          profile: res.profile || {},
+          isAdmin: Boolean(res.isAdmin),
+          mode: 'cloudflare'
+        };
         saveSession(sess);
         return { user: sess, data: res.data || null };
       }
@@ -189,14 +241,23 @@ window.FlagCraft = window.FlagCraft || {};
         return;
       }
       if (session.mode === 'cloudflare' && isCloudflare) {
+        pendingPayload = payload;
         clearTimeout(syncTimer);
         syncTimer = setTimeout(() => {
+          const toSend = pendingPayload;
+          pendingPayload = null;
+          if (!toSend || !session) return;
+          const profilePatch = {
+            ...(session.profile || {}),
+            device: detectDeviceKind(),
+            consent: typeof (toSend.meta && toSend.meta.analyticsConsent) === 'boolean' ? toSend.meta.analyticsConsent : (session.profile && session.profile.consent)
+          };
           apiFetch(cfUrl, '/api/progress', {
             method: 'PUT',
             headers: { Authorization: `Bearer ${session.accessToken}` },
-            body: JSON.stringify({ data: payload, profile: session.profile })
+            body: JSON.stringify({ data: toSend, profile: profilePatch })
           }).catch(() => {});
-        }, 700);
+        }, 2500);
       }
     },
 
@@ -211,9 +272,43 @@ window.FlagCraft = window.FlagCraft || {};
           method: 'GET',
           headers: { Authorization: `Bearer ${session.accessToken}` }
         }).catch(() => null);
+        if (res && typeof res.isAdmin === 'boolean') {
+          session.isAdmin = res.isAdmin;
+          if (res.profile) session.profile = { ...(session.profile || {}), ...res.profile };
+          saveSession(session);
+        }
         return res ? res.data : null;
       }
       return null;
+    },
+
+    // ==================== ISSUES, TELEMETRY & CREATOR ADMIN ====================
+    async submitIssue(payload) {
+      if (!isCloudflare) throw new Error('Cloud backend is not configured.');
+      return await apiFetch(cfUrl, '/api/issues', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+    },
+
+    sendTelemetry(payload, useKeepalive) {
+      if (!isCloudflare || !payload || payload.consent !== true) return;
+      try {
+        fetch(`${cfUrl}/api/telemetry`, {
+          method: 'POST',
+          keepalive: Boolean(useKeepalive),
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }).catch(() => {});
+      } catch (e) {}
+    },
+
+    async fetchAdminOverview(creatorKey) {
+      if (!isCloudflare) throw new Error('Cloud backend is not configured.');
+      const headers = {};
+      if (creatorKey) headers['X-Creator-Key'] = creatorKey;
+      else if (session && session.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
+      return await apiFetch(cfUrl, '/api/admin/overview', { method: 'GET', headers });
     },
 
     // ==================== LIVE CLOUDFLARE R2 ROOMS ====================

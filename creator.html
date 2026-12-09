@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="linen">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FlagCraft — Creator Dashboard</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .admin-shell { max-width: 1180px; margin: 0 auto; padding: 20px 18px 64px; }
+    .admin-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      background: var(--bg-card); border: 2px solid var(--border-soft); border-radius: 22px;
+      padding: 16px 20px; box-shadow: var(--card-shadow); margin-bottom: 20px;
+    }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--bg-card); border: 2px solid var(--border-soft); border-radius: 20px;
+      padding: 16px 18px; box-shadow: var(--card-shadow);
+    }
+    .kpi-label { font-size: 0.78rem; font-weight: 800; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-family: 'Fredoka', sans-serif; font-size: 1.9rem; font-weight: 700; margin: 4px 0 2px; color: var(--ink-primary); }
+    .kpi-sub { font-size: 0.8rem; color: var(--ink-secondary); }
+    .admin-section {
+      background: var(--bg-card); border: 2px solid var(--border-soft); border-radius: 22px;
+      padding: 20px 22px; margin-bottom: 20px; box-shadow: var(--card-shadow);
+    }
+    .admin-section-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .admin-section-head h2 { margin: 0; font-size: 1.2rem; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .admin-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .admin-table th, .admin-table td {
+      text-align: left; padding: 10px 11px; border-bottom: 1px solid var(--border-soft); white-space: nowrap;
+    }
+    .admin-table th { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); }
+    .admin-table tr:hover td { background: var(--bg-subtle); }
+    .pill-ok { background: var(--accent-sage-soft); color: var(--accent-sage-dark); padding: 3px 9px; border-radius: 999px; font-weight: 800; font-size: 0.74rem; }
+    .pill-no { background: var(--accent-coral-soft); color: var(--ink-primary); padding: 3px 9px; border-radius: 999px; font-weight: 800; font-size: 0.74rem; }
+    .pill-muted { background: var(--bg-subtle); color: var(--ink-muted); padding: 3px 9px; border-radius: 999px; font-weight: 800; font-size: 0.74rem; }
+    .insights-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .insight-panel {
+      background: var(--bg-subtle); border: 1.5px solid var(--border-soft); border-radius: 16px; padding: 14px 16px;
+    }
+    .insight-panel h3 { margin: 0 0 10px; font-size: 0.98rem; }
+    .bar-row { margin-bottom: 9px; }
+    .bar-row-head { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; gap: 8px; }
+    .bar-track { height: 9px; border-radius: 999px; background: var(--bg-card); overflow: hidden; border: 1px solid var(--border-soft); }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--accent-sage); }
+    .bar-fill.coral { background: var(--accent-coral); }
+    .bar-fill.dusk { background: var(--accent-dusk); }
+    .issue-card {
+      background: var(--bg-subtle); border: 1.5px solid var(--border-soft); border-radius: 16px;
+      padding: 13px 15px; margin-bottom: 10px;
+    }
+    .issue-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+    .gate-card { max-width: 480px; margin: 48px auto; }
+  </style>
+</head>
+<body>
+  <div class="admin-shell">
+    <header class="admin-header">
+      <div class="brand" onclick="window.location.href='./'" style="cursor:pointer;">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div>
+          <h1 class="brand-title">FlagCraft · Creator Dashboard</h1>
+          <p class="brand-sub">Users, Usage Patterns, R2 Capacity &amp; Issue Queue</p>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button class="btn btn-soft btn-sm hidden" id="admin-refresh-btn">↻ Refresh</button>
+        <button class="btn btn-coral btn-sm hidden" id="admin-logout-btn">Sign Out</button>
+        <a class="btn btn-sage btn-sm" href="./" style="text-decoration:none;">← Back to FlagCraft</a>
+      </div>
+    </header>
+
+    <main id="admin-stage"></main>
+  </div>
+
+  <script src="js/data-flags.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    (function () {
+      const Auth = window.FlagCraft && window.FlagCraft.Auth;
+      const FLAG_MAP = (window.FlagCraft && window.FlagCraft.FLAG_MAP) || {};
+      const PASSKEY_STORAGE = 'flagcraft_creator_key_session';
+
+      try {
+        const t = localStorage.getItem('flagcraft_theme_v1');
+        if (t) document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+
+      let savedPasskey = '';
+      try { savedPasskey = sessionStorage.getItem(PASSKEY_STORAGE) || ''; } catch (e) {}
+
+      let cachedData = null;
+      let userSearch = '';
+
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function fmtDate(iso) {
+        if (!iso) return '—';
+        try {
+          const d = new Date(iso);
+          return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+        } catch { return iso; }
+      }
+
+      function fmtBytes(n) {
+        if (!n) return '0 B';
+        if (n < 1024) return `${n} B`;
+        if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+        return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      function renderBarList(entries, colorClass, emptyText) {
+        if (!entries.length) return `<p class="muted" style="font-size:0.84rem;margin:0;">${emptyText}</p>`;
+        const max = Math.max(1, ...entries.map(e => e.value));
+        return entries.map(e => `
+          <div class="bar-row">
+            <div class="bar-row-head">
+              <span>${esc(e.label)}</span>
+              <span class="muted">${esc(e.meta || String(e.value))}</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill ${colorClass || ''}" style="width:${Math.max(4, Math.round((e.value / max) * 100))}%"></div></div>
+          </div>
+        `).join('');
+      }
+
+      function renderGate(errorMsg) {
+        document.getElementById('admin-refresh-btn').classList.add('hidden');
+        document.getElementById('admin-logout-btn').classList.add('hidden');
+        const stage = document.getElementById('admin-stage');
+        stage.innerHTML = `
+          <section class="admin-section gate-card">
+            <span class="family-badge">🔐 Creator Access Only</span>
+            <h2 style="margin:8px 0 6px;">Unlock Creator Dashboard</h2>
+            <p class="muted" style="font-size:0.86rem;margin:0 0 14px;line-height:1.5;">
+              Sign in with an authorized creator account (<code>soumava2016@gmail.com</code>) or enter your Creator Passkey to view signed-up users, opted-in usage patterns, and submitted issues.
+            </p>
+            ${errorMsg ? `<div class="auth-error" style="margin-bottom:12px;">${esc(errorMsg)}</div>` : ''}
+
+            <form id="creator-login-form" class="auth-form" style="margin-bottom:18px;">
+              <input class="auth-input" id="c-email" type="email" required placeholder="Creator email (e.g. soumava2016@gmail.com)" autocomplete="email" />
+              <input class="auth-input" id="c-pass" type="password" required placeholder="Account password" autocomplete="current-password" />
+              <button class="btn btn-sage" type="submit">→ Sign In with Creator Account</button>
+            </form>
+
+            <div style="border-top:1.5px dashed var(--border-soft);padding-top:14px;">
+              <form id="creator-key-form" class="auth-form" style="margin-top:0;">
+                <input class="auth-input" id="c-key" type="password" required placeholder="Or paste Creator Passkey (ADMIN_SECRET)" />
+                <button class="btn btn-soft" type="submit">🔑 Unlock with Creator Passkey</button>
+              </form>
+            </div>
+          </section>
+        `;
+
+        document.getElementById('creator-login-form').onsubmit = async (e) => {
+          e.preventDefault();
+          try {
+            await Auth.signIn(document.getElementById('c-email').value, document.getElementById('c-pass').value);
+            loadDashboard();
+          } catch (err) {
+            renderGate(err.message);
+          }
+        };
+
+        document.getElementById('creator-key-form').onsubmit = async (e) => {
+          e.preventDefault();
+          savedPasskey = document.getElementById('c-key').value.trim();
+          try { sessionStorage.setItem(PASSKEY_STORAGE, savedPasskey); } catch (ex) {}
+          loadDashboard();
+        };
+      }
+
+      function renderDashboard() {
+        const d = cachedData;
+        if (!d) return;
+        document.getElementById('admin-refresh-btn').classList.remove('hidden');
+        document.getElementById('admin-logout-btn').classList.remove('hidden');
+
+        const k = d.kpis || {};
+        const cc = k.consentCounts || { accepted: 0, declined: 0, unset: 0 };
+        const consentDecided = cc.accepted + cc.declined;
+        const consentRate = consentDecided > 0 ? `${Math.round((cc.accepted / consentDecided) * 100)}%` : '—';
+        const avgPerUser = k.avgBytesPerUser || 3200;
+        const estMaxUsers10GB = Math.floor((10 * 1024 * 1024 * 1024) / Math.max(avgPerUser, 1024));
+
+        const q = userSearch.trim().toLowerCase();
+        const filteredUsers = (d.users || []).filter(u => {
+          if (!q) return true;
+          return `${u.name} ${u.email} ${u.country} ${u.device}`.toLowerCase().includes(q);
+        });
+
+        const tel = d.telemetry || {};
+        const hardestEntries = (tel.hardestFlags || []).slice(0, 10).map(f => ({
+          label: `${(FLAG_MAP[f.code] && FLAG_MAP[f.code].name) || f.code.toUpperCase()} (${f.code.toUpperCase()})`,
+          value: f.miss,
+          meta: `${f.miss} misses · ${f.missRate}% miss rate (${f.total} tries)`
+        }));
+
+        const allModes = new Set([...Object.keys(tel.modesStarted || {}), ...Object.keys(tel.modesCompleted || {})]);
+        const modeEntries = Array.from(allModes).map(m => {
+          const st = (tel.modesStarted && tel.modesStarted[m]) || 0;
+          const co = (tel.modesCompleted && tel.modesCompleted[m]) || 0;
+          const pct = st > 0 ? Math.round((co / st) * 100) : 0;
+          return { label: m, value: st || co, meta: `${st} started · ${co} finished (${pct}%)` };
+        }).sort((a, b) => b.value - a.value);
+
+        const paceEntries = Object.entries(tel.paces || {})
+          .map(([days, count]) => ({ label: `${days}-Day Plan`, value: count, meta: `${count} picks` }))
+          .sort((a, b) => b.value - a.value);
+
+        const deviceLabels = { mobile_browser: '📱 Mobile Browser', installed_pwa: '📲 Installed Web App (PWA)', desktop: '💻 Desktop Browser' };
+        const deviceEntries = Object.entries(tel.devices || {})
+          .map(([dev, count]) => ({ label: deviceLabels[dev] || dev, value: count, meta: `${count} batches` }))
+          .sort((a, b) => b.value - a.value);
+
+        const stage = document.getElementById('admin-stage');
+        stage.innerHTML = `
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Signed-Up Users</div>
+              <div class="kpi-value">${k.totalUsers || 0}</div>
+              <div class="kpi-sub">${k.active7d || 0} active in last 7 days</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Usage Consent Rate</div>
+              <div class="kpi-value">${consentRate}</div>
+              <div class="kpi-sub">✓ ${cc.accepted} yes · ✕ ${cc.declined} no · ${cc.unset} unset</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Opted-In Events</div>
+              <div class="kpi-value">${(k.totalTelemetryEvents || 0).toLocaleString()}</div>
+              <div class="kpi-sub">Helps prioritize cues &amp; modes</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Reported Issues</div>
+              <div class="kpi-value">${k.totalIssues || 0}</div>
+              <div class="kpi-sub">${d.githubAutoSyncEnabled ? `🐙 ${k.githubSyncedIssues || 0} auto-synced to GitHub` : '💾 Saved in R2 (add GITHUB_ISSUES_TOKEN for auto-sync)'}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">R2 User Storage</div>
+              <div class="kpi-value">${fmtBytes(k.userStorageBytes || 0)}</div>
+              <div class="kpi-sub">~${fmtBytes(avgPerUser)}/user → ~${(estMaxUsers10GB / 1000000).toFixed(1)}M users in 10 GB</div>
+            </div>
+          </div>
+
+          <section class="admin-section">
+            <div class="admin-section-head">
+              <h2>👥 Signed-Up Users (${filteredUsers.length})</h2>
+              <input class="auth-input" id="user-filter-input" type="text" value="${esc(userSearch)}"
+                     placeholder="Filter by name, email, country, or device..." style="max-width:300px;padding:8px 12px;" />
+            </div>
+            ${filteredUsers.length === 0 ? `<p class="muted">No matching signed-up users yet.</p>` : `
+              <div class="table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Email</th>
+                      <th>Country</th>
+                      <th>Progress</th>
+                      <th>Stars / Streak</th>
+                      <th>Pace</th>
+                      <th>Device</th>
+                      <th>Consent</th>
+                      <th>Joined / Active</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${filteredUsers.map(u => `
+                      <tr>
+                        <td><strong>${esc(u.name)}</strong></td>
+                        <td>${esc(u.email)}</td>
+                        <td>${esc(u.country || '—')}</td>
+                        <td>${u.explored}/199 explored · <strong>${u.mastered}</strong> familiar</td>
+                        <td>⭐ ${u.xp} · 🔥 ${u.streak}d</td>
+                        <td>${u.planDays}d</td>
+                        <td>${esc(u.device || 'web')}</td>
+                        <td>${u.consent === 'accepted' ? '<span class="pill-ok">✓ Opted In</span>' : (u.consent === 'declined' ? '<span class="pill-no">Declined</span>' : '<span class="pill-muted">Unset</span>')}</td>
+                        <td>${fmtDate(u.createdAt)} · <span class="muted">${fmtDate(u.updatedAt)}</span></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </section>
+
+          <section class="admin-section">
+            <div class="admin-section-head">
+              <h2>📊 Opted-In Usage Patterns &amp; Product Insights</h2>
+              <span class="muted" style="font-size:0.82rem;">Signed in as <strong>${esc(d.actor)}</strong></span>
+            </div>
+            <div class="insights-grid">
+              <div class="insight-panel">
+                <h3>🔥 Hardest Flags (Improve Memory Cues!)</h3>
+                ${renderBarList(hardestEntries, 'coral', 'No flag miss telemetry yet — data arrives as opted-in players practice.')}
+              </div>
+              <div class="insight-panel">
+                <h3>🎮 Mode Popularity &amp; Completion</h3>
+                ${renderBarList(modeEntries, '', 'No session data yet.')}
+              </div>
+              <div class="insight-panel">
+                <h3>🗓️ Study Pace Popularity</h3>
+                ${renderBarList(paceEntries, 'dusk', 'No pace selection events yet.')}
+              </div>
+              <div class="insight-panel">
+                <h3>📱 Mobile vs PWA vs Desktop</h3>
+                ${renderBarList(deviceEntries, '', 'No device breakdown yet.')}
+              </div>
+            </div>
+          </section>
+
+          <section class="admin-section">
+            <div class="admin-section-head">
+              <h2>🐞 User-Reported Issues (${(d.issues || []).length})</h2>
+              <a class="btn btn-soft btn-sm" href="https://github.com/${esc(d.githubRepo || 'mvp18/flagcraft')}/issues" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+                🐙 Open GitHub Issues Tab ↗
+              </a>
+            </div>
+            ${(d.issues || []).length === 0 ? `<p class="muted">No user issues submitted yet! Any report submitted via the in-app 🐞 Report Issue button appears here.</p>` : (d.issues || []).map(iss => `
+              <div class="issue-card">
+                <div class="issue-card-top">
+                  <div>
+                    <strong>${esc(iss.title)}</strong>
+                    <span class="pill-muted" style="margin-left:6px;">${esc(iss.category)}</span>
+                    ${iss.context && iss.context.usedVoice ? '<span class="pill-ok" style="margin-left:4px;">🎙️ Voice</span>' : ''}
+                  </div>
+                  <div style="display:flex;gap:8px;align-items:center;">
+                    <span class="muted" style="font-size:0.78rem;">${fmtDate(iss.createdAt)}</span>
+                    ${iss.issueUrl ? `<a class="btn btn-sage btn-sm" href="${esc(iss.issueUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;padding:4px 10px;">GitHub #${iss.issueNumber} ↗</a>` : '<span class="pill-muted">R2 Queue</span>'}
+                  </div>
+                </div>
+                <p style="margin:8px 0;font-size:0.86rem;line-height:1.48;white-space:pre-wrap;">${esc(iss.description)}</p>
+                <div class="muted" style="font-size:0.78rem;">
+                  By <strong>${esc(iss.reporterName)}</strong>${iss.reporterEmail ? ` (${esc(iss.reporterEmail)})` : ''}
+                  · View: <code>${esc(iss.context && iss.context.view || 'unknown')}</code>${iss.context && iss.context.gameMode ? ` (${esc(iss.context.gameMode)})` : ''}
+                  ${iss.context && iss.context.flagCode ? ` · Flag: <code>${esc(iss.context.flagCode)}</code>` : ''}
+                  · ${esc(iss.context && iss.context.device || '')} (${esc(iss.context && iss.context.viewport || '')})
+                </div>
+              </div>
+            `).join('')}
+          </section>
+        `;
+
+        const filterInput = document.getElementById('user-filter-input');
+        if (filterInput) {
+          filterInput.oninput = (e) => {
+            const pos = e.target.selectionStart;
+            userSearch = e.target.value;
+            renderDashboard();
+            const again = document.getElementById('user-filter-input');
+            if (again) { again.focus(); again.setSelectionRange(pos, pos); }
+          };
+        }
+      }
+
+      async function loadDashboard() {
+        const stage = document.getElementById('admin-stage');
+        stage.innerHTML = `<section class="admin-section text-center"><p class="muted">Loading Creator Dashboard from Cloudflare R2…</p></section>`;
+        try {
+          cachedData = await Auth.fetchAdminOverview(savedPasskey || undefined);
+          renderDashboard();
+        } catch (err) {
+          renderGate(err.message);
+        }
+      }
+
+      document.getElementById('admin-refresh-btn').onclick = loadDashboard;
+      document.getElementById('admin-logout-btn').onclick = () => {
+        savedPasskey = '';
+        try { sessionStorage.removeItem(PASSKEY_STORAGE); } catch (e) {}
+        if (Auth) Auth.signOut();
+        renderGate('');
+      };
+
+      if (savedPasskey || (Auth && Auth.getUser())) {
+        loadDashboard();
+      } else {
+        renderGate('');
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{
+  "name": "FlagCraft — Learn All 199 World Flags",
+  "short_name": "FlagCraft",
+  "description": "Learn all 195 UN countries (+ 4 territories) by grouping lookalike flags together, with guided lessons, Practice games, Flag Studio, and an interactive 2D t-SNE Cluster Map.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F7F3EA",
+  "theme_color": "#6F9E84",
+  "categories": ["education", "games"],
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

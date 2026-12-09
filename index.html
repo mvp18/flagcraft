@@ -2,13 +2,22 @@
 <html lang="en" data-theme="linen">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FlagCraft — Learn All 195+ World Flags by Visual Pattern</title>
-  <meta name="description" content="A soothing, interactive flag game to learn all 195 UN countries (+ 4 territories) at your own pace using visual families, guided lessons, Flag Studio, and Match Pairs." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FlagCraft — Learn All 195+ World Flags</title>
+  <meta name="description" content="Learn all 195 UN countries (+ 4 territories) by grouping lookalike flags together, with guided lessons, Flag Studio, Practice games, and an interactive 2D Cluster Map." />
+  <meta name="theme-color" content="#6F9E84" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="FlagCraft" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
 <body>
   <!-- Subtle decorative bunting pennants -->
@@ -86,6 +95,12 @@
         </div>
 
         <div class="topbar-prefs">
+          <button class="utility-pill hidden" id="install-app-btn" title="Install FlagCraft as a mobile/desktop app (no App Store needed!)">
+            📲 <span>Install App</span>
+          </button>
+          <button class="utility-pill utility-pill-issue" id="report-issue-btn" title="Report a bug, flag error, or idea (supports voice dictation!)">
+            🐞 <span>Report Issue</span>
+          </button>
           <div class="theme-switcher" role="group" aria-label="Soothing color palette">
             <button class="theme-dot active" data-theme="linen" title="Linen & Sage (Warm Cream)"></button>
             <button class="theme-dot" data-theme="matcha" title="Matcha Cloud (Soft Mint)"></button>
@@ -121,13 +136,29 @@
         <a href="https://nava.org/good-flag-bad-flag" target="_blank" rel="noopener noreferrer">NAVA Good Flag, Bad Flag</a>
         <span aria-hidden="true">·</span>
         <a href="https://flagcdn.com" target="_blank" rel="noopener noreferrer">FlagCDN</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://github.com/mvp18/flagcraft/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>
+        <span aria-hidden="true">·</span>
+        <a href="#" id="footer-install-link">📲 Install Phone App</a>
+        <span aria-hidden="true">·</span>
+        <a href="creator.html">Creator Dashboard</a>
       </p>
     </footer>
   </div>
 
-  <!-- Modal for Flag Detail / Twin Compare -->
+  <!-- Persistent Floating Issue Reporter Button (reachable mid-game on any page!) -->
+  <button class="floating-issue-btn" id="floating-issue-btn" title="Spot a bug or idea? Report it here (text or voice)!" aria-label="Report an issue">
+    <span>🐞</span><span class="floating-issue-label">Report Issue</span>
+  </button>
+
+  <!-- Modal for Flag Detail / Twin Compare / Account -->
   <div id="flag-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card" id="flag-modal-content"></div>
+  </div>
+
+  <!-- Dedicated Modal for Global Issue Reporter (doesn't overwrite open Flag modals!) -->
+  <div id="issue-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" id="issue-modal-content"></div>
   </div>
 
   <!-- Confetti Layer -->
@@ -143,6 +174,7 @@
   <script src="js/sound.js"></script>
   <script src="js/config.js"></script>
   <script src="js/auth.js"></script>
+  <script src="js/telemetry.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

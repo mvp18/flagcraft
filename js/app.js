@@ -15,6 +15,7 @@
   const FAMILY_MAP = VL.FAMILY_MAP;
   const Sound = VL.Sound;
   const Auth = VL.Auth;
+  const Telemetry = VL.Telemetry;
   const Ins = VL.Insights;
   const Trivia = VL.Trivia;
   const FAMILY_LORE = VL.FAMILY_LORE || {};
@@ -37,8 +38,9 @@
   let progress = {};
   let meta = {
     xp: 0, streak: 1, bestStreak: 0, lastDay: '',
-    mistakes: {}, stats: {}, planDays: 5, autoAdvanceSec: 5,
-    collapsedGuides: {}, dailyTriviaDone: ''
+    mistakes: {}, stats: {}, planDays: 5, autoAdvanceSec: 5, timerMode: 'standard',
+    collapsedGuides: {}, dailyTriviaDone: '',
+    analyticsConsent: undefined, dismissedIssueBanner: false
   };
 
   try {
@@ -47,8 +49,10 @@
 
   try {
     const savedMeta = JSON.parse(localStorage.getItem(META_KEY) || localStorage.getItem('vexiloom_meta_v2') || 'null');
-    if (savedMeta) meta = { xp: 0, streak: 1, bestStreak: 0, lastDay: '', mistakes: {}, stats: {}, planDays: 5, autoAdvanceSec: 5, collapsedGuides: {}, dailyTriviaDone: '', ...savedMeta };
+    if (savedMeta) meta = { xp: 0, streak: 1, bestStreak: 0, lastDay: '', mistakes: {}, stats: {}, planDays: 5, autoAdvanceSec: 5, timerMode: 'standard', collapsedGuides: {}, dailyTriviaDone: '', analyticsConsent: undefined, dismissedIssueBanner: false, ...savedMeta };
   } catch (e) {}
+
+  if (Telemetry) Telemetry.setEnabled(meta.analyticsConsent === true);
 
   function todayStr() {
     const d = new Date();
@@ -95,8 +99,9 @@
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (e) {}
     }
     if (data.meta && typeof data.meta === 'object') {
-      meta = { xp: 0, streak: 1, bestStreak: 0, lastDay: '', mistakes: {}, planDays: 5, collapsedGuides: {}, ...data.meta };
+      meta = { xp: 0, streak: 1, bestStreak: 0, lastDay: '', mistakes: {}, stats: {}, planDays: 5, autoAdvanceSec: 5, timerMode: 'standard', collapsedGuides: {}, dailyTriviaDone: '', analyticsConsent: undefined, dismissedIssueBanner: false, ...data.meta };
       try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) {}
+      if (Telemetry) Telemetry.setEnabled(meta.analyticsConsent === true);
     }
     updateTopChips();
   }
@@ -169,6 +174,7 @@
     if (!meta.stats[code]) meta.stats[code] = { right: 0, wrong: 0 };
     if (isCorrect) meta.stats[code].right += 1;
     else meta.stats[code].wrong += 1;
+    if (Telemetry) Telemetry.track({ type: 'flag_attempt', code, ok: Boolean(isCorrect) });
     saveMeta();
   }
 
@@ -296,15 +302,27 @@
     dailyTrivia: null,      // Current Did You Know? trivia question state
     timerId: null,
     autoNextTimerId: null,
+    autoNextActive: false,
     autoNextPaused: false,
-    autoNextRemaining: 0
+    autoNextRemaining: 0,
+    timerGen: 0
   };
 
+  function isAnyModalOpen() {
+    const fm = document.getElementById('flag-modal');
+    if (fm && !fm.classList.contains('hidden')) return true;
+    const im = document.getElementById('issue-modal');
+    if (im && !im.classList.contains('hidden')) return true;
+    return false;
+  }
+
   function clearAutoNext() {
+    state.timerGen += 1;
     if (state.autoNextTimerId) {
       clearInterval(state.autoNextTimerId);
       state.autoNextTimerId = null;
     }
+    state.autoNextActive = false;
     state.autoNextPaused = false;
     state.autoNextRemaining = 0;
   }
@@ -317,27 +335,39 @@
     clearAutoNext();
   }
 
-  function startAutoAdvance(onFire) {
+  function startAutoAdvance(onFire, isStillLockedFn) {
     clearAutoNext();
     const secs = Number(meta.autoAdvanceSec);
     if (!secs || secs <= 0) return;
+    const gen = state.timerGen;
+    state.autoNextActive = true;
     state.autoNextRemaining = secs;
     state.autoNextPaused = false;
+    // Update already-rendered countdown text immediately if present
+    const initLbl = document.getElementById('auto-next-countdown');
+    if (initLbl) initLbl.textContent = ` (${secs}s)`;
     state.autoNextTimerId = setInterval(() => {
-      if (state.autoNextPaused) return;
+      if (gen !== state.timerGen) { clearAutoNext(); return; }
+      if (state.autoNextPaused || isAnyModalOpen() || document.hidden) return;
+      if (typeof isStillLockedFn === 'function' && !isStillLockedFn()) {
+        clearAutoNext();
+        return;
+      }
       state.autoNextRemaining -= 1;
       const lbl = document.getElementById('auto-next-countdown');
       if (lbl) lbl.textContent = state.autoNextRemaining > 0 ? ` (${state.autoNextRemaining}s)` : '';
       if (state.autoNextRemaining <= 0) {
         clearAutoNext();
-        onFire();
+        if (typeof isStillLockedFn !== 'function' || isStillLockedFn()) {
+          onFire();
+        }
       }
     }, 1000);
   }
 
-  function renderAutoNextControls(btnId, labelText) {
+  function renderAutoNextControls(btnId, labelText, allowAuto) {
     const secs = Number(meta.autoAdvanceSec);
-    const hasAuto = secs > 0;
+    const hasAuto = allowAuto !== false && secs > 0;
     return `
       <div class="feedback-actions">
         ${hasAuto ? `<button class="btn btn-soft btn-sm" id="hold-auto-next-btn" title="Pause auto-advance so you can read">${state.autoNextPaused ? '▶ Resume' : '⏸ Hold'}</button>` : ''}
@@ -389,6 +419,7 @@
     state.activeGame = null;
     if (view !== 'lesson') state.activeLesson = null;
     state.view = view;
+    if (Telemetry) Telemetry.track({ type: 'view', view });
     if (opts && opts.familyId) state.activeFamilyId = opts.familyId;
     if (opts && opts.practicePool) state.practicePool = opts.practicePool;
 
@@ -465,6 +496,19 @@
     };
 
     return `
+      ${!meta.dismissedIssueBanner ? `
+        <div class="issue-hint-banner" role="region" aria-label="How to report issues">
+          <div class="issue-hint-copy">
+            <span>🐞</span>
+            <span>Spotted a bug, tricky flag, or idea? Tap <strong>Report Issue</strong> in the top bar (or bottom-right) from <em>any</em> page — type or speak with your mic, and it goes straight to our GitHub Issues!</span>
+          </div>
+          <div class="issue-hint-actions">
+            <button class="btn btn-soft btn-sm" id="banner-open-issue">🐞 Try It</button>
+            <button class="icon-btn issue-hint-close" id="dismiss-issue-banner" title="Dismiss banner" aria-label="Dismiss banner">✕</button>
+          </div>
+        </div>
+      ` : ''}
+
       ${renderPageGuide('learn', 'How to Learn All 199 Flags', [
         '<strong>Pick your pace</strong> on the top right (2, 3, 5, 7, or 14 days) — the daily plan below adjusts automatically.',
         'Tap <strong>▶ Start Lesson</strong> on any visual family to learn 4 lookalike flags at a time with memory cues &amp; quick checks.',
@@ -502,6 +546,19 @@
           </div>
         </section>
       </div>
+
+      ${meta.analyticsConsent === undefined ? `
+        <section class="consent-card" role="region" aria-label="Usage pattern sharing preference">
+          <div class="consent-copy">
+            <strong>📊 Help us improve FlagCraft?</strong>
+            <p>With your permission, we collect anonymous usage patterns (which flags are trickiest, favorite game modes, study pace, and mobile vs. desktop) to make FlagCraft better for everyone. No ads, never sold — and you can change this anytime in Account settings.</p>
+          </div>
+          <div class="consent-actions">
+            <button class="btn btn-sage btn-sm" id="consent-accept-btn">✓ Yes, help improve FlagCraft</button>
+            <button class="btn btn-soft btn-sm" id="consent-decline-btn">No thanks</button>
+          </div>
+        </section>
+      ` : ''}
 
       ${weakFlags.length >= 2 ? `
         <div class="practice-hub-banner">
@@ -607,15 +664,18 @@
     };
 
     setView('lesson');
+    if (Telemetry) Telemetry.track({ type: 'session_start', mode: isWeakReview ? 'weak_review' : 'lesson' });
   }
 
   function advanceLessonStep() {
+    clearAutoNext();
     const L = state.activeLesson;
     if (!L) return;
     L.idx += 1;
     L.locked = false;
     L.wrongPick = null;
     L.feedback = null;
+    L.allowAutoNext = false;
 
     if (L.idx >= L.steps.length && L.missedCodes.length > 0 && !L.redemptionQueued) {
       L.redemptionQueued = true;
@@ -631,6 +691,7 @@
       L.finished = true;
       const bonus = 15 + (L.isWeakReview ? 10 : 0);
       L.xpEarned += bonus;
+      if (Telemetry) Telemetry.track({ type: 'session_complete', mode: L.isWeakReview ? 'weak_review' : 'lesson' });
       addXP(bonus, `🎉 +${bonus} ⭐ Lesson Bonus!`);
       Sound.celebrate();
       launchConfetti();
@@ -806,7 +867,7 @@
         ${L.feedback ? `
           <div class="feedback-strip ${L.feedback.type}">
             <span>${L.feedback.text}</span>
-            ${renderAutoNextControls('lesson-next-btn', 'Continue')}
+            ${renderAutoNextControls('lesson-next-btn', 'Continue', L.allowAutoNext !== false)}
           </div>
         ` : ''}
       </div>
@@ -843,6 +904,7 @@
     const rng = Ins ? Ins.createRng(extraOpts.seed || '') : Math.random;
 
     state.view = 'practice';
+    if (Telemetry) Telemetry.track({ type: 'session_start', mode });
     document.querySelectorAll('.nav-pill').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.view === 'practice');
     });
@@ -875,8 +937,8 @@
         flashGood: null,
         wrongPair: null,
         pairsCleared: 0,
-        timeLeft: 45.0,
-        maxTime: 45.0
+        timeLeft: getRoundDuration('match'),
+        maxTime: getRoundDuration('match')
       };
       render();
       startRoundTimer(() => {
@@ -960,12 +1022,36 @@
     }
   }
 
+  function getRoundDuration(mode, seqLen) {
+    const tm = meta.timerMode || 'standard';
+    if (mode === 'match') return tm === 'relaxed' ? 60.0 : (tm === 'speed' ? 35.0 : 45.0);
+    if (tm === 'relaxed') return 0; // Untimed! Never expires mid-answer!
+    if (tm === 'speed') {
+      if (mode === 'sequence') return (seqLen || 3) * 4.5;
+      if (mode === 'mystery') return 14.0;
+      if (mode === 'oddone') return 9.0;
+      if (mode === 'twins') return 5.5;
+      return 8.0;
+    }
+    // Generous 'standard' timers so calm learners never get cut off mid-thought
+    if (mode === 'sequence') return (seqLen || 3) * 7.0;
+    if (mode === 'mystery') return 24.0;
+    if (mode === 'oddone') return 15.0;
+    if (mode === 'twins') return 12.0;
+    return 15.0;
+  }
+
   function startRoundTimer(onTimeout) {
     clearActiveTimer();
     const g = state.activeGame;
-    if (!g || g.finished) return;
+    if (!g || g.finished || !g.maxTime || g.maxTime <= 0) return;
+    const gen = state.timerGen;
+    const expectedRound = g.round;
     state.timerId = setInterval(() => {
+      if (gen !== state.timerGen) { clearActiveTimer(); return; }
       if (!state.activeGame || state.activeGame.finished || state.activeGame.locked) return;
+      if (state.activeGame.round !== expectedRound) { clearActiveTimer(); return; }
+      if (isAnyModalOpen() || document.hidden) return;
       state.activeGame.timeLeft = Math.max(0, +(state.activeGame.timeLeft - 0.1).toFixed(1));
       const bar = document.getElementById('arena-timer-fill');
       if (bar) {
@@ -982,17 +1068,26 @@
     }, 100);
   }
 
-  function lockRoundWithFeedback(type, text) {
+  function lockRoundWithFeedback(type, text, opts) {
     const g = state.activeGame;
     if (!g) return;
     clearActiveTimer();
+    const shouldAuto = !(opts && opts.autoAdvance === false);
     g.locked = true;
+    g.allowAutoNext = shouldAuto;
     g.feedback = { type, text };
     render();
-    startAutoAdvance(() => advanceGameRound());
+    if (shouldAuto) {
+      const roundSnap = g.round;
+      startAutoAdvance(
+        () => advanceGameRound(),
+        () => Boolean(state.activeGame && state.activeGame.locked && !state.activeGame.finished && state.activeGame.round === roundSnap)
+      );
+    }
   }
 
   function nextSequenceRound() {
+    clearActiveTimer();
     const g = state.activeGame;
     const rng = g.rng || Math.random;
     let seq = g.deck.slice(g.deckCursor, g.deckCursor + g.seqLen);
@@ -1012,9 +1107,10 @@
     g.sequence = seq;
     g.stepIndex = 0;
     g.choices = Ins.shuffleRng(Array.from(choiceSet.values()), rng);
-    g.maxTime = g.seqLen * 4.5;
+    g.maxTime = getRoundDuration('sequence', g.seqLen);
     g.timeLeft = g.maxTime;
     g.locked = false;
+    g.allowAutoNext = false;
     g.feedback = null;
     render();
     startRoundTimer(() => {
@@ -1023,11 +1119,12 @@
       g.sessionLog.push({ code: missed.code, ok: false });
       recordMistake(missed.code);
       Sound.wrong();
-      lockRoundWithFeedback('nudge', `Time’s up on #${g.stepIndex + 1} (${missed.name}): ${missed.cue}`);
+      lockRoundWithFeedback('nudge', `Time’s up on #${g.stepIndex + 1} (${missed.name}): ${missed.cue}`, { autoAdvance: false });
     });
   }
 
   function nextMysteryRound() {
+    clearActiveTimer();
     const g = state.activeGame;
     const rng = g.rng || Math.random;
     const target = g.deck[g.round - 1] || g.pool[0];
@@ -1037,9 +1134,10 @@
     // Start with 1 random tile revealed out of 6!
     g.revealedTiles = [Math.floor(rng() * 6)];
     g.wrongPicks = [];
-    g.maxTime = 18.0;
-    g.timeLeft = 18.0;
+    g.maxTime = getRoundDuration('mystery');
+    g.timeLeft = g.maxTime;
     g.locked = false;
+    g.allowAutoNext = false;
     g.feedback = null;
     render();
     startRoundTimer(() => {
@@ -1048,17 +1146,19 @@
       g.sessionLog.push({ code: g.target.code, ok: false });
       recordMistake(g.target.code);
       Sound.wrong();
-      lockRoundWithFeedback('nudge', `Time’s up! That was ${g.target.name} — ${g.target.cue}`);
+      lockRoundWithFeedback('nudge', `Time’s up! That was ${g.target.name} — ${g.target.cue}`, { autoAdvance: false });
     });
   }
 
   function nextOddOneRound() {
+    clearActiveTimer();
     const g = state.activeGame;
     g.puzzle = Ins.generateOddOneOutRound(g.rng);
     g.wrongPick = null;
-    g.maxTime = 10.0;
-    g.timeLeft = 10.0;
+    g.maxTime = getRoundDuration('oddone');
+    g.timeLeft = g.maxTime;
     g.locked = false;
+    g.allowAutoNext = false;
     g.feedback = null;
     render();
     startRoundTimer(() => {
@@ -1066,11 +1166,12 @@
       g.sessionLog.push({ code: g.puzzle.oddFlag.code, ok: false });
       recordMistake(g.puzzle.oddFlag.code);
       Sound.wrong();
-      lockRoundWithFeedback('nudge', `Time’s up! ${g.puzzle.oddFlag.name} was the odd one out — ${g.puzzle.rule}`);
+      lockRoundWithFeedback('nudge', `Time’s up! ${g.puzzle.oddFlag.name} was the odd one out — ${g.puzzle.rule}`, { autoAdvance: false });
     });
   }
 
   function nextTwinRound() {
+    clearActiveTimer();
     const g = state.activeGame;
     const rng = g.rng || Math.random;
     const target = g.deck[g.round - 1] || g.pool[0];
@@ -1078,9 +1179,10 @@
     g.target = target;
     g.pair = Ins.shuffleRng([target, distractors[0]], rng);
     g.wrongPick = null;
-    g.maxTime = 5.5;
-    g.timeLeft = 5.5;
+    g.maxTime = getRoundDuration('twins');
+    g.timeLeft = g.maxTime;
     g.locked = false;
+    g.allowAutoNext = false;
     g.feedback = null;
     render();
     startRoundTimer(() => {
@@ -1088,11 +1190,12 @@
       g.sessionLog.push({ code: g.target.code, ok: false });
       recordMistake(g.target.code);
       Sound.wrong();
-      lockRoundWithFeedback('nudge', `Time’s up! ${g.target.name}: ${g.target.cue}`);
+      lockRoundWithFeedback('nudge', `Time’s up! ${g.target.name}: ${g.target.cue}`, { autoAdvance: false });
     });
   }
 
   function nextBlitzRound() {
+    clearActiveTimer();
     const g = state.activeGame;
     const rng = g.rng || Math.random;
     const target = g.deck[g.round - 1] || g.pool[0];
@@ -1100,9 +1203,10 @@
     g.target = target;
     g.choices = Ins.shuffleRng([target, ...distractors], rng);
     g.wrongPick = null;
-    g.maxTime = 8.0;
-    g.timeLeft = 8.0;
+    g.maxTime = getRoundDuration('blitz');
+    g.timeLeft = g.maxTime;
     g.locked = false;
+    g.allowAutoNext = false;
     g.feedback = null;
     render();
     startRoundTimer(() => {
@@ -1110,7 +1214,7 @@
       g.sessionLog.push({ code: g.target.code, ok: false });
       recordMistake(g.target.code);
       Sound.wrong();
-      lockRoundWithFeedback('nudge', `Time’s up! That was ${g.target.name} — ${g.target.cue}`);
+      lockRoundWithFeedback('nudge', `Time’s up! That was ${g.target.name} — ${g.target.cue}`, { autoAdvance: false });
     });
   }
 
@@ -1119,6 +1223,7 @@
     if (!g) return;
     clearActiveTimer();
     g.finished = true;
+    if (Telemetry) Telemetry.track({ type: 'session_complete', mode: g.mode });
     const bonus = g.mode === 'match'
       ? Math.min(40, Math.max(10, g.pairsCleared * 2))
       : Math.max(12, Math.round(g.score / 8));
@@ -1351,9 +1456,15 @@
             <button class="seg-btn ${state.practicePool === 'day-1' ? 'active' : ''}" data-practice-pool="day-1">📅 Day 1 (${day1Flags})</button>
           </div>
 
-          <div class="seg-group" title="Auto-advance delay after answering">
-            <button class="seg-btn ${autoSec === 5 ? 'active' : ''}" data-auto-sec="5">⏱ Auto 5s</button>
-            <button class="seg-btn ${autoSec === 8 ? 'active' : ''}" data-auto-sec="8">⏱ 8s</button>
+          <div class="seg-group" title="Round clock pace (Relaxed = untimed questions!)">
+            <button class="seg-btn ${(meta.timerMode || 'standard') === 'relaxed' ? 'active' : ''}" data-timer-mode="relaxed">🌿 Untimed</button>
+            <button class="seg-btn ${(meta.timerMode || 'standard') === 'standard' ? 'active' : ''}" data-timer-mode="standard">⏱ Standard</button>
+            <button class="seg-btn ${(meta.timerMode || 'standard') === 'speed' ? 'active' : ''}" data-timer-mode="speed">⚡ Speed</button>
+          </div>
+
+          <div class="seg-group" title="Auto-advance delay after you answer">
+            <button class="seg-btn ${autoSec === 5 ? 'active' : ''}" data-auto-sec="5">Next 5s</button>
+            <button class="seg-btn ${autoSec === 8 ? 'active' : ''}" data-auto-sec="8">8s</button>
             <button class="seg-btn ${autoSec === 0 ? 'active' : ''}" data-auto-sec="0">Manual</button>
           </div>
         </div>
@@ -1393,7 +1504,7 @@
           <article class="mode-card">
             <div class="mode-card-ico" style="background:var(--accent-coral-soft);">👯</div>
             <h3>Twin Showdown</h3>
-            <p>Two nearly-identical lookalikes flash head-to-head across the entire globe (zero repeats!). Spot the right country in 5.5 seconds.</p>
+            <p>Two nearly-identical lookalikes flash head-to-head across the entire globe (zero repeats!). Spot the right country before the clock runs out — or switch to Untimed.</p>
             <button class="btn btn-coral" data-start-game="twins">Play Twin Showdown</button>
           </article>
 
@@ -1412,7 +1523,8 @@
       return renderPracticeEndReport(g);
     }
 
-    const pct = Math.round((g.timeLeft / g.maxTime) * 100);
+    const isTimed = g.maxTime > 0;
+    const pct = isTimed ? Math.round((g.timeLeft / g.maxTime) * 100) : 100;
     const fm = state.friendsMatch;
     const playerTag = fm && fm.active ? `<span class="hud-pill" style="background:var(--accent-dusk-soft);">👤 ${fm.players[fm.turnIndex]}</span>` : '';
     let bodyHTML = '';
@@ -1599,16 +1711,18 @@
             : `<span class="hud-pill">Round ${g.round} / ${g.totalRounds}</span>`}
           <span class="hud-pill streak">🔥 Streak: ${g.streak}</span>
           <span class="hud-pill">⭐ ${g.score} pts</span>
-          <span class="hud-pill" id="arena-timer-text">${g.timeLeft.toFixed(1)}s</span>
+          <span class="hud-pill" id="arena-timer-text">${isTimed ? `${g.timeLeft.toFixed(1)}s` : '🌿 Untimed'}</span>
         </div>
-        <div class="timer-track">
-          <div class="timer-fill ${pct < 25 ? 'low' : ''}" id="arena-timer-fill" style="width:${pct}%"></div>
-        </div>
+        ${isTimed ? `
+          <div class="timer-track">
+            <div class="timer-fill ${pct < 25 ? 'low' : ''}" id="arena-timer-fill" style="width:${pct}%"></div>
+          </div>
+        ` : ''}
         ${bodyHTML}
         ${g.feedback ? `
           <div class="feedback-strip ${g.feedback.type}">
             <span>${g.feedback.text}</span>
-            ${renderAutoNextControls('next-round-btn', g.round >= g.totalRounds ? 'See Report' : 'Next')}
+            ${g.locked ? renderAutoNextControls('next-round-btn', g.round >= g.totalRounds ? 'See Report' : 'Next', g.allowAutoNext !== false) : ''}
           </div>
         ` : ''}
       </div>
@@ -2634,6 +2748,28 @@
             : 'Your progress is saved under this email profile on this browser. To sync automatically across phones &amp; laptops, connect a free Supabase key in <code>js/config.js</code> — or use Transfer Save Code below!'}
         </p>
 
+        <div class="consent-account-box">
+          <div>
+            <strong style="font-size:0.88rem;">📊 Share Usage Patterns</strong>
+            <p class="muted" style="margin:2px 0 0;font-size:0.78rem;">
+              ${meta.analyticsConsent === true
+                ? 'Enabled — thank you for helping us spot tricky flags &amp; improve FlagCraft!'
+                : 'Off — no usage analytics are sent from your browser.'}
+            </p>
+          </div>
+          <button class="btn btn-soft btn-sm" id="toggle-consent-btn">
+            ${meta.analyticsConsent === true ? 'Turn Off' : 'Turn On'}
+          </button>
+        </div>
+
+        ${Auth && Auth.isAdmin && Auth.isAdmin() ? `
+          <div style="margin-bottom:14px;">
+            <a class="btn btn-dusk btn-sm" href="creator.html" style="width:100%;text-align:center;text-decoration:none;display:inline-flex;justify-content:center;">
+              📊 Open Creator Dashboard (Users, Insights &amp; Issues) →
+            </a>
+          </div>
+        ` : ''}
+
         <details class="lore-drawer" style="margin-bottom:16px;">
           <summary><span>🔄 Transfer Progress Across Devices (Save Code)</span></summary>
           <div class="lore-drawer-body">
@@ -2659,6 +2795,19 @@
         Sound.tap();
         closeFlagModal();
       };
+      const toggleConsentBtn = content.querySelector('#toggle-consent-btn');
+      if (toggleConsentBtn) {
+        toggleConsentBtn.onclick = () => {
+          meta.analyticsConsent = meta.analyticsConsent !== true;
+          if (Telemetry) Telemetry.setEnabled(meta.analyticsConsent === true);
+          saveMeta();
+          Sound.tap();
+          openAccountModal('profile', {
+            type: 'ok',
+            text: meta.analyticsConsent ? 'Usage pattern sharing enabled — thank you!' : 'Usage pattern sharing turned off.'
+          });
+        };
+      }
       content.querySelector('#copy-save-code-btn').onclick = () => {
         const code = Auth.exportSaveCode({ progress, meta });
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -2746,7 +2895,7 @@
         if (tab === 'signup') {
           const nameVal = content.querySelector('#auth-name') ? content.querySelector('#auth-name').value : '';
           const countryVal = content.querySelector('#auth-country') ? content.querySelector('#auth-country').value : '';
-          const res = await Auth.signUp(email, password, { progress, meta }, { name: nameVal, country: countryVal });
+          const res = await Auth.signUp(email, password, { progress, meta }, { name: nameVal, country: countryVal, consent: meta.analyticsConsent });
           if (res.needsVerification) {
             openAccountModal('signin', { type: 'ok', text: res.message });
             return;
@@ -2768,6 +2917,363 @@
         openAccountModal(tab, { type: 'err', text: err.message });
       }
     };
+  }
+
+  // ==================== GLOBAL ISSUE REPORTER (TEXT + SPEECH-TO-TEXT -> GITHUB ISSUES) ====================
+  let activeSpeechRec = null;
+  let issueTurnstileWidgetId = null;
+
+  function stopVoiceRecognition() {
+    if (activeSpeechRec) {
+      try { activeSpeechRec.stop(); } catch (e) {}
+      activeSpeechRec = null;
+    }
+  }
+
+  function cleanupIssueTurnstile() {
+    if (issueTurnstileWidgetId !== null && window.turnstile && typeof window.turnstile.remove === 'function') {
+      try { window.turnstile.remove(issueTurnstileWidgetId); } catch (e) {}
+    }
+    issueTurnstileWidgetId = null;
+  }
+
+  function closeIssueModal() {
+    stopVoiceRecognition();
+    cleanupIssueTurnstile();
+    const modal = document.getElementById('issue-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function captureCurrentIssueContext() {
+    let gameMode = '';
+    let flagCode = '';
+    if (state.view === 'practice' && state.activeGame) {
+      gameMode = state.activeGame.mode || '';
+      if (state.activeGame.target) flagCode = state.activeGame.target.code || '';
+      else if (state.activeGame.puzzle && state.activeGame.puzzle.oddFlag) flagCode = state.activeGame.puzzle.oddFlag.code || '';
+      else if (state.activeGame.sequence && state.activeGame.sequence[state.activeGame.stepIndex]) {
+        flagCode = state.activeGame.sequence[state.activeGame.stepIndex].code || '';
+      }
+    } else if (state.view === 'lesson' && state.activeLesson) {
+      gameMode = state.activeLesson.isWeakReview ? 'weak-review' : 'guided-lesson';
+      const st = state.activeLesson.steps[state.activeLesson.idx];
+      if (st && st.flag) flagCode = st.flag.code || '';
+    } else if (state.view === 'library') {
+      gameMode = state.libraryMode || 'cards';
+    }
+    return {
+      view: state.view,
+      gameMode,
+      flagCode,
+      viewport: `${window.innerWidth}x${window.innerHeight}`,
+      device: Auth && Auth.detectDeviceKind ? Auth.detectDeviceKind() : 'web',
+      url: window.location.href
+    };
+  }
+
+  function openIssueModal(initialResult) {
+    stopVoiceRecognition();
+    cleanupIssueTurnstile();
+    const modal = document.getElementById('issue-modal');
+    const content = document.getElementById('issue-modal-content');
+    if (!modal || !content) return;
+
+    const ctx = captureCurrentIssueContext();
+    const user = Auth ? Auth.getUser() : null;
+    const defaultName = (user && user.profile && user.profile.name) || (user && user.email ? user.email.split('@')[0] : '');
+    const defaultEmail = (user && user.email) || '';
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const speechSupported = Boolean(SpeechRec);
+
+    if (initialResult && initialResult.ok) {
+      content.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <span class="family-badge">✅ Issue Received</span>
+          <button class="icon-btn" id="close-issue-btn" aria-label="Close">✕</button>
+        </div>
+        <h2 style="margin:0 0 8px;">Thank you for helping improve FlagCraft!</h2>
+        <p class="muted" style="margin:0 0 14px;font-size:0.9rem;line-height:1.5;">
+          ${initialResult.githubSynced
+            ? `Your report has been posted directly to our public GitHub Issues tracker as <strong>Issue #${initialResult.issueNumber}</strong>.`
+            : 'Your report has been saved directly for the FlagCraft creators and logged to our issue queue.'}
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+          ${initialResult.issueUrl ? `<a class="btn btn-sage btn-sm" href="${initialResult.issueUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">🔗 View GitHub Issue #${initialResult.issueNumber} ↗</a>` : ''}
+          ${!initialResult.githubSynced && initialResult.fallbackGithubUrl ? `<a class="btn btn-dusk btn-sm" href="${initialResult.fallbackGithubUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">🐙 Also Open on GitHub Issues ↗</a>` : ''}
+          <button class="btn btn-soft btn-sm" id="close-issue-done-btn">Back to FlagCraft</button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+      content.querySelectorAll('#close-issue-btn, #close-issue-done-btn').forEach(b => { b.onclick = closeIssueModal; });
+      return;
+    }
+
+    let selectedCat = 'bug';
+    let usedVoice = false;
+    const modalOpenedAt = Date.now();
+    const turnstileSitekey = (window.FlagCraftConfig && window.FlagCraftConfig.TURNSTILE_SITEKEY) || '';
+    let latestTurnstileToken = '';
+
+    content.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <span class="family-badge">🐞 Public GitHub Issue Reporter</span>
+        <button class="icon-btn" id="close-issue-btn" aria-label="Close">✕</button>
+      </div>
+      <h2 style="margin:0 0 4px;">Report an Issue or Idea</h2>
+      <p class="muted" style="margin:0 0 14px;font-size:0.86rem;line-height:1.45;">
+        Spotted a bug, wrong flag cue, or something that could feel better? Type it below or use your mic — your timer stays paused while this window is open.
+      </p>
+
+      <div id="issue-error-slot"></div>
+
+      <form class="auth-form" id="issue-form" style="margin-top:8px;">
+        <div class="issue-cat-row" role="radiogroup" aria-label="Issue category">
+          <button type="button" class="issue-cat-btn active" data-issue-cat="bug">🐞 Bug</button>
+          <button type="button" class="issue-cat-btn" data-issue-cat="flag-error">🚩 Flag / Trivia</button>
+          <button type="button" class="issue-cat-btn" data-issue-cat="mobile">📱 Mobile / UI</button>
+          <button type="button" class="issue-cat-btn" data-issue-cat="feature">💡 Feature Idea</button>
+        </div>
+
+        <input class="auth-input" id="issue-title" type="text" required minlength="3" maxlength="120"
+               placeholder="Short summary (e.g. Question skipped before I answered)" />
+
+        <div class="issue-desc-header">
+          <label for="issue-desc" style="font-size:0.82rem;font-weight:800;color:var(--ink-secondary);">What happened?</label>
+          <button type="button" class="btn btn-soft btn-sm voice-btn" id="issue-voice-btn"
+                  ${speechSupported ? '' : 'disabled title="Speech-to-text requires Chrome, Edge, or Safari"'}>
+            🎙️ ${speechSupported ? 'Speak (Voice-to-Text)' : 'Mic unavailable in this browser'}
+          </button>
+        </div>
+        <div id="issue-voice-status" class="voice-status hidden"></div>
+
+        <textarea class="auth-input" id="issue-desc" rows="4" required minlength="5" maxlength="4000"
+                  placeholder="Describe what you were doing and what happened — or tap Speak above to dictate it with your voice!"></textarea>
+
+        <input class="auth-input" id="issue-name" type="text" maxlength="50"
+               value="${defaultName.replace(/"/g, '&quot;')}"
+               placeholder="Your name or handle (optional)" />
+
+        <!-- Honeypot anti-spam field -->
+        <input type="text" id="issue-website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0;height:0;width:0;" />
+
+        <details class="lore-drawer" style="margin:2px 0 4px;">
+          <summary><span>🔍 Auto-attached context (view: ${ctx.view}${ctx.gameMode ? ` · ${ctx.gameMode}` : ''})</span></summary>
+          <div class="lore-drawer-body" style="font-size:0.78rem;">
+            Page: <code>${ctx.view}</code>${ctx.gameMode ? ` · Mode: <code>${ctx.gameMode}</code>` : ''}${ctx.flagCode ? ` · Flag: <code>${ctx.flagCode.toUpperCase()}</code>` : ''}<br/>
+            Viewport: <code>${ctx.viewport}</code> · Device: <code>${ctx.device}</code>
+          </div>
+        </details>
+
+        ${turnstileSitekey ? `
+          <div class="turnstile-wrap">
+            <div id="issue-turnstile-slot"></div>
+            <span class="muted" id="issue-turnstile-note" style="font-size:0.74rem;">🛡️ Protected by Cloudflare Turnstile + rate limiting against bot spam</span>
+          </div>
+        ` : ''}
+
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px;">
+          <a href="https://github.com/mvp18/flagcraft/issues" target="_blank" rel="noopener noreferrer" style="font-size:0.8rem;font-weight:700;color:var(--accent-dusk);">
+            View all GitHub Issues ↗
+          </a>
+          <button class="btn btn-sage" type="submit" id="issue-submit-btn">🚀 Submit Issue</button>
+        </div>
+      </form>
+    `;
+
+    modal.classList.remove('hidden');
+    content.querySelector('#close-issue-btn').onclick = closeIssueModal;
+
+    content.querySelectorAll('[data-issue-cat]').forEach(btn => {
+      btn.onclick = () => {
+        Sound.tap();
+        selectedCat = btn.dataset.issueCat;
+        content.querySelectorAll('[data-issue-cat]').forEach(b => b.classList.toggle('active', b === btn));
+      };
+    });
+
+    // Speech-to-Text Web Speech API handler
+    const voiceBtn = content.querySelector('#issue-voice-btn');
+    const voiceStatus = content.querySelector('#issue-voice-status');
+    const descEl = content.querySelector('#issue-desc');
+    const titleEl = content.querySelector('#issue-title');
+
+    if (voiceBtn && speechSupported) {
+      let listening = false;
+      let baseText = '';
+
+      voiceBtn.onclick = () => {
+        if (listening) {
+          stopVoiceRecognition();
+          return;
+        }
+        try {
+          const rec = new SpeechRec();
+          rec.lang = navigator.language || 'en-US';
+          rec.continuous = true;
+          rec.interimResults = true;
+          activeSpeechRec = rec;
+          listening = true;
+          usedVoice = true;
+          baseText = descEl.value.trim();
+
+          voiceBtn.classList.add('recording');
+          voiceBtn.textContent = '⏹ Stop Dictating';
+          voiceStatus.classList.remove('hidden');
+          voiceStatus.textContent = '🔴 Listening… speak naturally about the issue.';
+
+          let finalTranscript = '';
+          rec.onresult = (ev) => {
+            let interim = '';
+            for (let i = ev.resultIndex; i < ev.results.length; i++) {
+              const t = ev.results[i][0].transcript;
+              if (ev.results[i].isFinal) finalTranscript += t + ' ';
+              else interim += t;
+            }
+            const combined = [baseText, finalTranscript.trim(), interim.trim()].filter(Boolean).join(' ');
+            descEl.value = combined;
+            if (!titleEl.value.trim() && finalTranscript.trim().length > 8) {
+              const firstSentence = finalTranscript.trim().split(/[.!?\n]/)[0].trim().slice(0, 72);
+              if (firstSentence.length >= 5) titleEl.value = firstSentence;
+            }
+            voiceStatus.textContent = interim ? `🔴 Hearing: "${interim.trim()}"` : '🔴 Listening… tap Stop when done.';
+          };
+
+          rec.onerror = (ev) => {
+            voiceStatus.textContent = ev.error === 'not-allowed'
+              ? '⚠️ Microphone permission denied. Please allow mic access in your browser or type your issue.'
+              : `⚠️ Voice dictation paused (${ev.error}). You can edit or try again.`;
+          };
+
+          rec.onend = () => {
+            listening = false;
+            activeSpeechRec = null;
+            voiceBtn.classList.remove('recording');
+            voiceBtn.textContent = '🎙️ Speak (Voice-to-Text)';
+            if (voiceStatus && voiceStatus.textContent.startsWith('🔴')) {
+              voiceStatus.textContent = '✓ Voice text added! Feel free to review or edit before submitting.';
+            }
+          };
+
+          rec.start();
+        } catch (err) {
+          listening = false;
+          voiceStatus.classList.remove('hidden');
+          voiceStatus.textContent = '⚠️ Could not start microphone dictation on this browser.';
+        }
+      };
+    }
+
+    const form = content.querySelector('#issue-form');
+
+    // Explicitly render Cloudflare Turnstile widget when available
+    if (turnstileSitekey) {
+      const mountTurnstile = (attempts) => {
+        const slot = content.querySelector('#issue-turnstile-slot');
+        if (!slot) return;
+        if (window.turnstile && typeof window.turnstile.render === 'function') {
+          try {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'twilight';
+            issueTurnstileWidgetId = window.turnstile.render(slot, {
+              sitekey: turnstileSitekey,
+              action: 'report_issue',
+              theme: isDark ? 'dark' : 'light',
+              callback: (token) => { latestTurnstileToken = token || ''; },
+              'expired-callback': () => { latestTurnstileToken = ''; },
+              'error-callback': () => { latestTurnstileToken = ''; }
+            });
+          } catch (e) {}
+        } else if (attempts < 25) {
+          setTimeout(() => mountTurnstile(attempts + 1), 200);
+        } else {
+          const note = content.querySelector('#issue-turnstile-note');
+          if (note) note.textContent = '⚠️ Human verification widget could not load (check network or ad blocker).';
+        }
+      };
+      mountTurnstile(0);
+    }
+
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      stopVoiceRecognition();
+      const errSlot = content.querySelector('#issue-error-slot');
+      const submitBtn = content.querySelector('#issue-submit-btn');
+      errSlot.innerHTML = '';
+
+      let tsToken = latestTurnstileToken;
+      if (!tsToken && issueTurnstileWidgetId !== null && window.turnstile && typeof window.turnstile.getResponse === 'function') {
+        tsToken = window.turnstile.getResponse(issueTurnstileWidgetId) || '';
+      }
+      if (turnstileSitekey && !tsToken) {
+        errSlot.innerHTML = `<div class="auth-error" style="margin-bottom:8px;">Please wait a moment for the quick human verification check to finish, then tap Submit.</div>`;
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting…';
+
+      const payload = {
+        category: selectedCat,
+        title: titleEl.value.trim(),
+        description: descEl.value.trim(),
+        reporterName: content.querySelector('#issue-name').value.trim() || 'Anonymous Player',
+        reporterEmail: defaultEmail,
+        website: content.querySelector('#issue-website').value,
+        openedAt: modalOpenedAt,
+        'cf-turnstile-response': tsToken,
+        context: { ...ctx, usedVoice }
+      };
+
+      try {
+        const res = await Auth.submitIssue(payload);
+        Sound.celebrate();
+        showRewardToast(res.githubSynced ? `🐙 Posted GitHub Issue #${res.issueNumber}!` : '🐞 Issue Saved!');
+        openIssueModal(res);
+      } catch (err) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '🚀 Submit Issue';
+        errSlot.innerHTML = `<div class="auth-error" style="margin-bottom:8px;">${err.message || 'Could not submit right now. Please try again.'}</div>`;
+      } finally {
+        latestTurnstileToken = '';
+        if (issueTurnstileWidgetId !== null && window.turnstile && typeof window.turnstile.reset === 'function') {
+          try { window.turnstile.reset(issueTurnstileWidgetId); } catch (ex) {}
+        }
+      }
+    };
+  }
+
+  function openInstallGuideModal(isIOS) {
+    const modal = document.getElementById('flag-modal');
+    const content = document.getElementById('flag-modal-content');
+    if (!modal || !content) return;
+    content.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span class="family-badge">📲 Install as Phone App (No App Store Needed!)</span>
+        <button class="icon-btn" id="close-modal-btn" aria-label="Close">✕</button>
+      </div>
+      <h2 style="margin:0 0 8px;">Add FlagCraft to Your Home Screen</h2>
+      <p class="muted" style="margin:0 0 14px;font-size:0.88rem;line-height:1.5;">
+        FlagCraft works like a full-screen offline mobile app straight from your browser — zero App Store or Play Store download needed!
+      </p>
+      <div class="almanac-list">
+        <div class="almanac-item">
+          <h4>${isIOS ? '🍎 On iPhone / iPad (Safari)' : '📱 On Android (Chrome / Edge / Samsung)'}</h4>
+          <p>${isIOS
+            ? '1. Tap the <strong>Share</strong> icon (square with an up arrow <strong>⎋</strong>) at the bottom of Safari.<br/>2. Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>!'
+            : '1. Tap your browser menu (<strong>⋮</strong>) in the top right.<br/>2. Tap <strong>Install app</strong> or <strong>Add to Home screen</strong> — FlagCraft launches full-screen offline!'}</p>
+        </div>
+        <div class="almanac-item">
+          <h4>${isIOS ? '🤖 On Android' : '🍎 On iPhone / iPad (Safari)'}</h4>
+          <p>${isIOS
+            ? 'Open in Chrome, tap <strong>⋮ → Install app</strong> (or tap <strong>Install App</strong> right in the FlagCraft header).'
+            : 'Open in Safari, tap the <strong>Share ⎋</strong> button at the bottom, and choose <strong>Add to Home Screen</strong>.'}</p>
+        </div>
+      </div>
+      <div style="margin-top:16px;text-align:right;">
+        <button class="btn btn-sage btn-sm" id="close-install-ok">Got It!</button>
+      </div>
+    `;
+    modal.classList.remove('hidden');
+    content.querySelectorAll('#close-modal-btn, #close-install-ok').forEach(b => { b.onclick = closeFlagModal; });
   }
 
   // ==================== MATCH CHECK & ANTI-CHEESE WAVE-OF-3 REFILL ====================
@@ -3043,6 +3549,8 @@
       Sound.correct(L.streak);
       L.mascotMsg = `Nice match! ${FLAG_MAP[code].name} locked in!`;
       if (step.matched.length >= step.flags.length) {
+        L.locked = true;
+        L.allowAutoNext = false;
         L.feedback = { type: 'good', text: '✨ All 4 pairs matched cleanly!' };
       }
       render();
@@ -3118,10 +3626,48 @@
       btn.onclick = () => {
         Sound.snap();
         meta.planDays = Number(btn.dataset.setPace);
+        if (Telemetry) Telemetry.track({ type: 'pace', days: meta.planDays });
         saveMeta();
         render();
       };
     });
+
+    // Landing page issue banner & analytics consent buttons
+    const bannerIssueBtn = stage.querySelector('#banner-open-issue');
+    if (bannerIssueBtn) bannerIssueBtn.onclick = () => { Sound.tap(); openIssueModal(); };
+    const dismissBannerBtn = stage.querySelector('#dismiss-issue-banner');
+    if (dismissBannerBtn) {
+      dismissBannerBtn.onclick = () => {
+        Sound.tap();
+        meta.dismissedIssueBanner = true;
+        saveMeta();
+        render();
+      };
+    }
+    const consentAcceptBtn = stage.querySelector('#consent-accept-btn');
+    if (consentAcceptBtn) {
+      consentAcceptBtn.onclick = () => {
+        Sound.correct(2);
+        meta.analyticsConsent = true;
+        if (Telemetry) {
+          Telemetry.setEnabled(true);
+          Telemetry.track({ type: 'view', view: state.view });
+        }
+        saveMeta();
+        showRewardToast('📊 Thanks for helping improve FlagCraft!');
+        render();
+      };
+    }
+    const consentDeclineBtn = stage.querySelector('#consent-decline-btn');
+    if (consentDeclineBtn) {
+      consentDeclineBtn.onclick = () => {
+        Sound.tap();
+        meta.analyticsConsent = false;
+        if (Telemetry) Telemetry.setEnabled(false);
+        saveMeta();
+        render();
+      };
+    }
 
     // Learn shortcuts
     stage.querySelectorAll('[data-start-lesson]').forEach(btn => {
@@ -3181,8 +3727,13 @@
           L.mascotMsg = 'No worries — we’ll bring this one back at the end so it clicks!';
           L.feedback = { type: 'nudge', text: `That was ${step.flag.name}: ${step.flag.cue}` };
         }
+        L.allowAutoNext = true;
         render();
-        startAutoAdvance(() => advanceLessonStep());
+        const stepSnap = L.idx;
+        startAutoAdvance(
+          () => advanceLessonStep(),
+          () => Boolean(state.activeLesson && state.activeLesson.locked && !state.activeLesson.finished && state.activeLesson.idx === stepSnap)
+        );
       };
     });
 
@@ -3444,6 +3995,14 @@
         render();
       };
     });
+    stage.querySelectorAll('[data-timer-mode]').forEach(btn => {
+      btn.onclick = () => {
+        Sound.tap();
+        meta.timerMode = btn.dataset.timerMode;
+        saveMeta();
+        render();
+      };
+    });
     stage.querySelectorAll('[data-seq-len]').forEach(btn => {
       btn.onclick = () => { Sound.tap(); state.sprintLength = Number(btn.dataset.seqLen); render(); };
     });
@@ -3552,9 +4111,11 @@
           addXP(3, g.streak >= 3 ? `🔥 ${g.streak} Streak! +3 ⭐` : '+3 ⭐');
           Sound.correct(g.streak);
           g.stepIndex += 1;
+          g.feedback = null;
           if (g.stepIndex >= g.sequence.length) {
-            g.score += Math.round(g.timeLeft * 2);
-            lockRoundWithFeedback('good', `✨ Clean sequence decoded! (+${Math.round(g.timeLeft)}s speed bonus)`);
+            const speedBonus = g.maxTime > 0 ? Math.round(g.timeLeft * 2) : 10;
+            g.score += speedBonus;
+            lockRoundWithFeedback('good', g.maxTime > 0 ? `✨ Clean sequence decoded! (+${Math.round(g.timeLeft)}s speed bonus)` : '✨ Clean sequence decoded!');
             return;
           }
           render();
@@ -3565,7 +4126,11 @@
           Sound.wrong();
           btn.classList.add('wrong');
           g.feedback = { type: 'nudge', text: `Almost! Flag #${g.stepIndex + 1} clue: ${expected.cue}` };
-          setTimeout(() => btn.classList.remove('wrong'), 350);
+          render();
+          setTimeout(() => {
+            const el = document.querySelector(`[data-seq-pick="${code}"]`);
+            if (el) el.classList.remove('wrong');
+          }, 350);
         }
       };
     });
@@ -3639,10 +4204,13 @@
 
   // ==================== KEYBOARD SHORTCUTS (1-6, Enter, Space) ====================
   document.addEventListener('keydown', (e) => {
-    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
-    const modal = document.getElementById('flag-modal');
-    if (modal && !modal.classList.contains('hidden')) {
-      if (e.key === 'Escape') closeFlagModal();
+    const ae = document.activeElement;
+    if (ae && (['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName) || ae.isContentEditable)) return;
+    if (isAnyModalOpen()) {
+      if (e.key === 'Escape') {
+        closeFlagModal();
+        if (typeof closeIssueModal === 'function') closeIssueModal();
+      }
       return;
     }
 
@@ -3697,8 +4265,73 @@
       accountBtn.onclick = () => { Sound.tap(); openAccountModal(); };
     }
 
+    document.querySelectorAll('#report-issue-btn, #floating-issue-btn').forEach(btn => {
+      btn.onclick = () => { Sound.tap(); openIssueModal(); };
+    });
+
+    const issueModal = document.getElementById('issue-modal');
+    if (issueModal) issueModal.onclick = (e) => { if (e.target === issueModal) closeIssueModal(); };
+
     const modal = document.getElementById('flag-modal');
     if (modal) modal.onclick = (e) => { if (e.target === modal) closeFlagModal(); };
+
+    // ==================== PWA INSTALL & SERVICE WORKER ====================
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById('install-app-btn');
+    const isStandalonePWA = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+
+    if (installBtn && !isStandalonePWA) {
+      if (isIOS || /Android|Mobile/i.test(navigator.userAgent || '')) {
+        installBtn.classList.remove('hidden');
+      }
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        installBtn.classList.remove('hidden');
+      });
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        installBtn.classList.add('hidden');
+        showRewardToast('📲 FlagCraft Installed!');
+      });
+      installBtn.onclick = async () => {
+        Sound.tap();
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          try {
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+              deferredInstallPrompt = null;
+              installBtn.classList.add('hidden');
+            }
+          } catch (e) {}
+          return;
+        }
+        openInstallGuideModal(isIOS);
+      };
+    }
+
+    const footerInstallLink = document.getElementById('footer-install-link');
+    if (footerInstallLink) {
+      footerInstallLink.onclick = async (e) => {
+        e.preventDefault();
+        Sound.tap();
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          try {
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') deferredInstallPrompt = null;
+          } catch (err) {}
+          return;
+        }
+        openInstallGuideModal(isIOS);
+      };
+    }
 
     window.addEventListener('resize', () => {
       document.querySelectorAll('[data-match-board]').forEach(drawStaticBoardArrows);
